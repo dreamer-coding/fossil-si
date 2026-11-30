@@ -63,10 +63,10 @@ FOSSIL_TEST(c_test_si_prompt_render_substitutes_values)
     const char *tmpl = "Hello, {{name}}. Please {{task}}.";
     char out[64];
     size_t out_needed = 0;
-    fossil_si_status_t status = fossil_si_prompt_render(
+    int status = fossil_si_prompt_render(
         tmpl, keys, values, 2, out, sizeof(out), &out_needed);
 
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(strcmp(out, "Hello, Ada. Please compute.") == 0);
     ASSUME_ITS_TRUE(out_needed == strlen(out) + 1);
 }
@@ -76,10 +76,10 @@ FOSSIL_TEST(c_test_si_prompt_render_queries_required_size)
     const char *keys[] = {"item"};
     const char *values[] = {"book"};
     size_t out_needed = 0;
-    fossil_si_status_t status = fossil_si_prompt_render(
+    int status = fossil_si_prompt_render(
         "A {{item}}", keys, values, 1, NULL, 0, &out_needed);
 
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(out_needed == strlen("A book") + 1);
 }
 

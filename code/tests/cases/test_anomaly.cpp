@@ -101,8 +101,8 @@ FOSSIL_TEST(cpp_test_si_anomaly_welford_zscore_and_outlier)
 FOSSIL_TEST(cpp_test_si_anomaly_window_tracks_extrema)
 {
     fossil_si_anomaly_window_t window;
-    fossil_si_status_t status = fossil::si::Anomaly::window_init(&window, 3);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    int status = fossil::si::Anomaly::window_init(&window, 3);
+    ASSUME_ITS_TRUE(status == 0);
 
     fossil::si::Anomaly::window_push(&window, 3.0);
     fossil::si::Anomaly::window_push(&window, -2.0);

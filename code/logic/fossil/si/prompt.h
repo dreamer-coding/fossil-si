@@ -46,7 +46,7 @@ extern "C" {
  * @return Status of the rendering operation.
  * @note Keys and values are plain C strings; no escaping is performed.
  */
-fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
+int fossil_si_prompt_render(const char *tmpl,
                                            const char *const *keys,
                                            const char *const *values,
                                            size_t pair_count,
@@ -76,7 +76,7 @@ public:
      * @return Status of the rendering operation.
      * @note Keys and values are plain C strings; no escaping is performed.
      */
-    static fossil_si_status_t render(const char *tmpl,
+    static int render(const char *tmpl,
                                      const char *const *keys,
                                      const char *const *values,
                                      size_t pair_count,

@@ -56,10 +56,10 @@ extern "C" {
  * @param tokens      Output array (caller-owned).
  * @param max_tokens  Capacity of tokens array.
  * @param out_count   Number of tokens written (may be NULL).
- * @return FOSSIL_SI_OK or an error code.
+ * @return 0 or an error code.
  * @note Token views refer directly to the original text.
  */
-fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
+int fossil_si_nlp_tokenize(const char *text,
                                           fossil_si_nlp_token_t *tokens,
                                           size_t max_tokens,
                                           size_t *out_count);
@@ -68,19 +68,19 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
  * @brief Convert ASCII uppercase letters in a buffer to lowercase in place.
  * @param buf Buffer to modify.
  * @param len Number of bytes in the buffer.
- * @return FOSSIL_SI_OK or an error code.
+ * @return 0 or an error code.
  * @note Non-ASCII bytes are left unchanged.
  */
-fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len);
+int fossil_si_nlp_tolower_ascii(char *buf, size_t len);
 
 /**
  * @brief Compute a 256-bin histogram of the bytes in text.
  * @param text Null-terminated input text.
  * @param hist Output array of 256 counters.
- * @return FOSSIL_SI_OK or an error code.
+ * @return 0 or an error code.
  * @note Each byte value indexes its corresponding histogram bin.
  */
-fossil_si_status_t fossil_si_nlp_char_histogram(const char *text,
+int fossil_si_nlp_char_histogram(const char *text,
                                                 uint32_t hist[256]);
 
 /**
@@ -112,10 +112,10 @@ public:
      * @param tokens Caller-owned output array.
      * @param max_tokens Capacity of the output array.
      * @param out_count Receives the number of tokens written; may be NULL.
-     * @return FOSSIL_SI_OK or an error code.
+     * @return 0 or an error code.
      * @note Token views refer to text, which must remain valid while in use.
      */
-    static fossil_si_status_t tokenize(const char *text,
+    static int tokenize(const char *text,
                                        fossil_si_nlp_token_t *tokens,
                                        size_t max_tokens,
                                        size_t *out_count) {
@@ -126,10 +126,10 @@ public:
      * @brief Convert ASCII uppercase letters to lowercase in place.
      * @param buf Buffer to modify.
      * @param len Number of bytes in the buffer.
-     * @return FOSSIL_SI_OK or an error code.
+     * @return 0 or an error code.
      * @note Non-ASCII bytes are left unchanged.
      */
-    static fossil_si_status_t tolower_ascii(char *buf, size_t len) {
+    static int tolower_ascii(char *buf, size_t len) {
         return fossil_si_nlp_tolower_ascii(buf, len);
     }
 
@@ -137,10 +137,10 @@ public:
      * @brief Compute a histogram of the bytes in text.
      * @param text Null-terminated input text.
      * @param hist Output array of 256 counters.
-     * @return FOSSIL_SI_OK or an error code.
+     * @return 0 or an error code.
      * @note Each byte value indexes its corresponding histogram bin.
      */
-    static fossil_si_status_t char_histogram(const char *text, uint32_t hist[256]) {
+    static int char_histogram(const char *text, uint32_t hist[256]) {
         return fossil_si_nlp_char_histogram(text, hist);
     }
 

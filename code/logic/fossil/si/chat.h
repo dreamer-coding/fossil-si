@@ -70,7 +70,7 @@ typedef struct fossil_si_chat_message {
  * @return Status indicating success or failure.
  * @note Free a successfully created message with fossil_si_chat_message_free.
  */
-fossil_si_status_t fossil_si_chat_message_create(fossil_si_chat_role_t role,
+int fossil_si_chat_message_create(fossil_si_chat_role_t role,
                                                  const char *text,
                                                  fossil_si_chat_message_t *out);
 
@@ -99,7 +99,7 @@ typedef struct fossil_si_chat_history {
  * @return Status indicating success or failure.
  * @note A capacity of zero may be used when storage should grow on append.
  */
-fossil_si_status_t fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
                                                size_t initial_capacity);
 
 /**
@@ -110,7 +110,7 @@ fossil_si_status_t fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
  * @return Status indicating success or failure.
  * @note The history owns the copied text until it is cleared or freed.
  */
-fossil_si_status_t fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
                                                  fossil_si_chat_role_t role,
                                                  const char *text);
 
@@ -139,7 +139,7 @@ void fossil_si_chat_history_free(fossil_si_chat_history_t *hist);
  * @return Status indicating success or failure.
  * @note Reports the required size when the buffer is NULL or too small.
  */
-fossil_si_status_t fossil_si_chat_history_format(const fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_format(const fossil_si_chat_history_t *hist,
                                                  char *buf, size_t buf_size,
                                                  size_t *out_needed);
 
@@ -172,7 +172,7 @@ public:
      * @return Status indicating success or failure.
      * @note Free a successfully created message with message_free.
      */
-    static fossil_si_status_t message_create(fossil_si_chat_role_t role,
+    static int message_create(fossil_si_chat_role_t role,
                                              const char *text,
                                              fossil_si_chat_message_t *out) {
         return fossil_si_chat_message_create(role, text, out);
@@ -195,7 +195,7 @@ public:
      * @return Status indicating success or failure.
      * @note A capacity of zero may be used when storage should grow on append.
      */
-    static fossil_si_status_t history_init(fossil_si_chat_history_t *hist,
+    static int history_init(fossil_si_chat_history_t *hist,
                                            size_t initial_capacity) {
         return fossil_si_chat_history_init(hist, initial_capacity);
     }
@@ -208,7 +208,7 @@ public:
      * @return Status indicating success or failure.
      * @note The history owns the copied text until cleared or freed.
      */
-    static fossil_si_status_t history_append(fossil_si_chat_history_t *hist,
+    static int history_append(fossil_si_chat_history_t *hist,
                                              fossil_si_chat_role_t role,
                                              const char *text) {
         return fossil_si_chat_history_append(hist, role, text);
@@ -243,7 +243,7 @@ public:
      * @return Status indicating success or failure.
      * @note Reports the required size when the buffer is NULL or too small.
      */
-    static fossil_si_status_t history_format(const fossil_si_chat_history_t *hist,
+    static int history_format(const fossil_si_chat_history_t *hist,
                                              char *buf, size_t buf_size,
                                              size_t *out_needed) {
         return fossil_si_chat_history_format(hist, buf, buf_size, out_needed);

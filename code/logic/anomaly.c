@@ -93,25 +93,25 @@ bool fossil_si_anomaly_is_outlier_z(const fossil_si_anomaly_welford_t *w,
     return (z > threshold) || (z < -threshold);
 }
 
-fossil_si_status_t fossil_si_anomaly_window_init(fossil_si_anomaly_window_t *win,
+int fossil_si_anomaly_window_init(fossil_si_anomaly_window_t *win,
                                                  size_t capacity)
 {
     if (!win) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     if (capacity == 0) {
-        return FOSSIL_SI_ERR_RANGE;
+        return -2;
     }
 
     win->values = (double *)calloc(capacity, sizeof(double));
     if (!win->values) {
-        return FOSSIL_SI_ERR_NOMEM;
+        return -3;
     }
 
     win->capacity = capacity;
     win->count    = 0;
     win->head     = 0;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 void fossil_si_anomaly_window_push(fossil_si_anomaly_window_t *win, double value)

@@ -72,9 +72,9 @@ FOSSIL_TEST(cpp_test_si_chat_message_create_and_free)
 {
     const char *text = "Hello from chat.";
     fossil_si_chat_message_t message;
-    fossil_si_status_t status = fossil_si_chat_message_create(
+    int status = fossil_si_chat_message_create(
         FOSSIL_SI_CHAT_ROLE_USER, text, &message);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(message.role == FOSSIL_SI_CHAT_ROLE_USER);
     ASSUME_ITS_TRUE(message.length == strlen(text));
     ASSUME_ITS_TRUE(message.text != NULL);
@@ -89,28 +89,28 @@ FOSSIL_TEST(cpp_test_si_chat_message_create_and_free)
 FOSSIL_TEST(cpp_test_si_chat_history_append_format_and_clear)
 {
     fossil_si_chat_history_t history;
-    fossil_si_status_t status = fossil_si_chat_history_init(&history, 1);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    int status = fossil_si_chat_history_init(&history, 1);
+    ASSUME_ITS_TRUE(status == 0);
 
     status = fossil_si_chat_history_append(
         &history, FOSSIL_SI_CHAT_ROLE_USER, "What is the answer?");
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     status = fossil_si_chat_history_append(
         &history, FOSSIL_SI_CHAT_ROLE_ASSISTANT, "The answer is 42.");
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(history.count == 2);
     ASSUME_ITS_TRUE(history.messages[0].role == FOSSIL_SI_CHAT_ROLE_USER);
     ASSUME_ITS_TRUE(history.messages[1].role == FOSSIL_SI_CHAT_ROLE_ASSISTANT);
 
     size_t needed = 0;
     status = fossil_si_chat_history_format(&history, NULL, 0, &needed);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(needed > 1);
 
     char *formatted = (char *)malloc(needed);
     ASSUME_ITS_TRUE(formatted != NULL);
     status = fossil_si_chat_history_format(&history, formatted, needed, &needed);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(strstr(formatted, "What is the answer?") != NULL);
     ASSUME_ITS_TRUE(strstr(formatted, "The answer is 42.") != NULL);
     free(formatted);
@@ -121,7 +121,7 @@ FOSSIL_TEST(cpp_test_si_chat_history_append_format_and_clear)
     ASSUME_ITS_TRUE(history.capacity == capacity);
     status = fossil_si_chat_history_append(
         &history, FOSSIL_SI_CHAT_ROLE_SYSTEM, "Reusable history.");
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(history.count == 1);
 
     fossil_si_chat_history_free(&history);

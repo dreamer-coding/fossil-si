@@ -25,7 +25,7 @@
 #ifndef FOSSIL_SI_ANOMALY_H
 #define FOSSIL_SI_ANOMALY_H
 
-#include "framework.h"
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -122,7 +122,7 @@ typedef struct fossil_si_anomaly_window {
  * @return Status indicating success or failure.
  * @note Initialization may allocate storage; release it with window_free.
  */
-fossil_si_status_t fossil_si_anomaly_window_init(fossil_si_anomaly_window_t *win,
+int fossil_si_anomaly_window_init(fossil_si_anomaly_window_t *win,
                                                  size_t capacity);
 
 /**
@@ -250,7 +250,7 @@ namespace fossil::si {
          * @return Status indicating success or failure.
          * @note Initialization may allocate storage; release it with window_free.
          */
-        static fossil_si_status_t window_init(fossil_si_anomaly_window_t *win, size_t capacity) {
+        static int window_init(fossil_si_anomaly_window_t *win, size_t capacity) {
             return fossil_si_anomaly_window_init(win, capacity);
         }
 

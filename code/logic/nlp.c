@@ -50,19 +50,19 @@ static int token_seen_before(const fossil_si_nlp_token_t *tokens, size_t idx)
     return 0;
 }
 
-fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
+int fossil_si_nlp_tokenize(const char *text,
                                           fossil_si_nlp_token_t *tokens,
                                           size_t max_tokens,
                                           size_t *out_count)
 {
     if (!text || !tokens) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     if (max_tokens == 0) {
         if (out_count) {
             *out_count = 0;
         }
-        return FOSSIL_SI_OK;
+        return 0;
     }
 
     size_t count = 0;
@@ -89,13 +89,13 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
     if (out_count) {
         *out_count = count;
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
-fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len)
+int fossil_si_nlp_tolower_ascii(char *buf, size_t len)
 {
     if (!buf && len > 0) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     for (size_t i = 0; i < len; i++) {
         unsigned char c = (unsigned char)buf[i];
@@ -103,19 +103,19 @@ fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len)
             buf[i] = (char)(c + 32);
         }
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
-fossil_si_status_t fossil_si_nlp_char_histogram(const char *text, uint32_t hist[256])
+int fossil_si_nlp_char_histogram(const char *text, uint32_t hist[256])
 {
     if (!text || !hist) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     memset(hist, 0, 256 * sizeof(uint32_t));
     for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
         hist[*p]++;
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 /*

@@ -73,8 +73,8 @@ FOSSIL_TEST(cpp_test_si_search_vector_metrics)
 FOSSIL_TEST(cpp_test_si_search_index_lifecycle)
 {
     fossil_si_search_index_t index;
-    fossil_si_status_t status = fossil_si_search_index_init(&index, 4);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    int status = fossil_si_search_index_init(&index, 4);
+    ASSUME_ITS_TRUE(status == 0);
     fossil_si_search_index_free(&index);
 }
 

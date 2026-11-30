@@ -38,21 +38,21 @@ const char *fossil_si_chat_role_str(fossil_si_chat_role_t role)
     }
 }
 
-fossil_si_status_t fossil_si_chat_message_create(fossil_si_chat_role_t role,
+int fossil_si_chat_message_create(fossil_si_chat_role_t role,
                                                  const char *text,
                                                  fossil_si_chat_message_t *out)
 {
-    if (!text || !out) return FOSSIL_SI_ERR_NULL;
+    if (!text || !out) return -1;
 
     size_t len = strlen(text);
     char *copy = (char *)malloc(len + 1);
-    if (!copy) return FOSSIL_SI_ERR_NOMEM;
+    if (!copy) return -3;
 
     memcpy(copy, text, len + 1);
     out->role   = role;
     out->text   = copy;
     out->length = len;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 void fossil_si_chat_message_free(fossil_si_chat_message_t *msg)
@@ -63,10 +63,10 @@ void fossil_si_chat_message_free(fossil_si_chat_message_t *msg)
     msg->length = 0;
 }
 
-fossil_si_status_t fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
                                                size_t initial_capacity)
 {
-    if (!hist) return FOSSIL_SI_ERR_NULL;
+    if (!hist) return -1;
     hist->messages = NULL;
     hist->count    = 0;
     hist->capacity = 0;
@@ -75,31 +75,31 @@ fossil_si_status_t fossil_si_chat_history_init(fossil_si_chat_history_t *hist,
 
     hist->messages = (fossil_si_chat_message_t *)calloc(initial_capacity,
                                                         sizeof(fossil_si_chat_message_t));
-    if (!hist->messages) return FOSSIL_SI_ERR_NOMEM;
+    if (!hist->messages) return -3;
     hist->capacity = initial_capacity;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
-fossil_si_status_t fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
                                                  fossil_si_chat_role_t role,
                                                  const char *text)
 {
-    if (!hist || !text) return FOSSIL_SI_ERR_NULL;
+    if (!hist || !text) return -1;
 
     if (hist->count >= hist->capacity) {
         size_t new_cap = hist->capacity ? hist->capacity * 2 : 8;
         fossil_si_chat_message_t *n = (fossil_si_chat_message_t *)realloc(
             hist->messages, new_cap * sizeof(fossil_si_chat_message_t));
-        if (!n) return FOSSIL_SI_ERR_NOMEM;
+        if (!n) return -3;
         hist->messages = n;
         hist->capacity = new_cap;
     }
 
-    fossil_si_status_t st = fossil_si_chat_message_create(role, text,
+    int st = fossil_si_chat_message_create(role, text,
                                                           &hist->messages[hist->count]);
-    if (st != FOSSIL_SI_OK) return st;
+    if (st != 0) return st;
     hist->count++;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 void fossil_si_chat_history_clear(fossil_si_chat_history_t *hist)
@@ -120,11 +120,11 @@ void fossil_si_chat_history_free(fossil_si_chat_history_t *hist)
     hist->capacity = 0;
 }
 
-fossil_si_status_t fossil_si_chat_history_format(const fossil_si_chat_history_t *hist,
+int fossil_si_chat_history_format(const fossil_si_chat_history_t *hist,
                                                  char *buf, size_t buf_size,
                                                  size_t *out_needed)
 {
-    if (!hist) return FOSSIL_SI_ERR_NULL;
+    if (!hist) return -1;
 
     size_t needed = 0;
     for (size_t i = 0; i < hist->count; i++) {
@@ -137,7 +137,7 @@ fossil_si_status_t fossil_si_chat_history_format(const fossil_si_chat_history_t 
     if (out_needed) *out_needed = needed;
 
     if (!buf || buf_size < needed) {
-        return FOSSIL_SI_ERR_RANGE;
+        return -2;
     }
 
     char *p = buf;
@@ -148,11 +148,11 @@ fossil_si_status_t fossil_si_chat_history_format(const fossil_si_chat_history_t 
                          fossil_si_chat_role_str(m->role),
                          m->text ? m->text : "");
         if (n < 0 || (size_t)n >= remaining) {
-            return FOSSIL_SI_ERR_RANGE;
+            return -2;
         }
         p += n;
         remaining -= (size_t)n;
     }
     *p = '\0';
-    return FOSSIL_SI_OK;
+    return 0;
 }

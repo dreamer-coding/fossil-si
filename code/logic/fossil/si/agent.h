@@ -39,10 +39,10 @@ extern "C" {
 /**
  * Simple step callback used by the agent loop.
  * Receives the current history and an opaque user context.
- * Should append an assistant (or tool) message and return FOSSIL_SI_OK
+ * Should append an assistant (or tool) message and return 0
  * to continue, or any other status to stop.
  */
-typedef fossil_si_status_t (*fossil_si_agent_step_fn)(
+typedef int (*fossil_si_agent_step_fn)(
     fossil_si_chat_history_t *history,
     void *user_data);
 
@@ -62,11 +62,11 @@ typedef struct fossil_si_agent {
  * @param user_data Opaque pointer to user-defined data that will be passed to the step callback.
  * @param max_steps Maximum number of steps to execute in the agent's run loop.
  * 
- * @return FOSSIL_SI_OK on success, or an error code on failure.
+ * @return 0 on success, or an error code on failure.
  * 
  * @note The agent's history will be initialized and the system prompt will be added to the history if provided. The step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
  */
-fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
+int fossil_si_agent_init(fossil_si_agent_t *agent,
                                         const char *system_prompt,
                                         fossil_si_agent_step_fn step,
                                         void *user_data,
@@ -78,11 +78,11 @@ fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
  * @param agent Pointer to the initialized agent structure.
  * @param user_message The message from the user to be added to the agent's history.
  * 
- * @return FOSSIL_SI_OK on success, or an error code on failure.
+ * @return 0 on success, or an error code on failure.
  * 
  * @note The user message will be appended to the agent's history, and the step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
  */
-fossil_si_status_t fossil_si_agent_run(fossil_si_agent_t *agent,
+int fossil_si_agent_run(fossil_si_agent_t *agent,
                                        const char *user_message);
 
 /**
@@ -114,11 +114,11 @@ namespace fossil::si {
          * @param user_data Opaque pointer to user-defined data that will be passed to the step callback.
          * @param max_steps Maximum number of steps to execute in the agent's run loop.
          * 
-         * @return FOSSIL_SI_OK on success, or an error code on failure.
+         * @return 0 on success, or an error code on failure.
          * 
          * @note The agent's history will be initialized and the system prompt will be added to the history if provided. The step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
          */
-        static fossil_si_status_t init(fossil_si_agent_t *agent,
+        static int init(fossil_si_agent_t *agent,
                                     const char *system_prompt,
                                     fossil_si_agent_step_fn step,
                                     void *user_data,
@@ -132,11 +132,11 @@ namespace fossil::si {
          * @param agent Pointer to the initialized agent structure.
          * @param user_message The message from the user to be added to the agent's history.
          * 
-         * @return FOSSIL_SI_OK on success, or an error code on failure.
+         * @return 0 on success, or an error code on failure.
          * 
          * @note The user message will be appended to the agent's history, and the step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
          */
-        static fossil_si_status_t run(fossil_si_agent_t *agent, const char *user_message) {
+        static int run(fossil_si_agent_t *agent, const char *user_message) {
             return fossil_si_agent_run(agent, user_message);
         }
 

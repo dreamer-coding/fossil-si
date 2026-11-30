@@ -29,19 +29,19 @@
 #include <stdlib.h>
 
 
-fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
+int fossil_si_agent_init(fossil_si_agent_t *agent,
                                         const char *system_prompt,
                                         fossil_si_agent_step_fn step,
                                         void *user_data,
                                         size_t max_steps)
 {
-    if (!agent) return FOSSIL_SI_ERR_NULL;
+    if (!agent) return -1;
 
     agent->history = calloc(1, sizeof(*agent->history));
-    if (!agent->history) return FOSSIL_SI_ERR_NULL;
+    if (!agent->history) return -1;
 
-    fossil_si_status_t st = fossil_si_chat_history_init(agent->history, 16);
-    if (st != FOSSIL_SI_OK) {
+    int st = fossil_si_chat_history_init(agent->history, 16);
+    if (st != 0) {
         free(agent->history);
         agent->history = NULL;
         return st;
@@ -51,7 +51,7 @@ fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
         st = fossil_si_chat_history_append(agent->history,
                                            FOSSIL_SI_CHAT_ROLE_SYSTEM,
                                            system_prompt);
-        if (st != FOSSIL_SI_OK) {
+        if (st != 0) {
             fossil_si_chat_history_free(agent->history);
             free(agent->history);
             agent->history = NULL;
@@ -62,27 +62,27 @@ fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
     agent->step      = step;
     agent->user_data = user_data;
     agent->max_steps = max_steps ? max_steps : 8;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
-fossil_si_status_t fossil_si_agent_run(fossil_si_agent_t *agent,
+int fossil_si_agent_run(fossil_si_agent_t *agent,
                                        const char *user_message)
 {
-    if (!agent || !user_message) return FOSSIL_SI_ERR_NULL;
-    if (!agent->step) return FOSSIL_SI_ERR_STATE;
+    if (!agent || !user_message) return -1;
+    if (!agent->step) return -7;
 
-    fossil_si_status_t st = fossil_si_chat_history_append(agent->history,
+    int st = fossil_si_chat_history_append(agent->history,
                                                           FOSSIL_SI_CHAT_ROLE_USER,
                                                           user_message);
-    if (st != FOSSIL_SI_OK) return st;
+    if (st != 0) return st;
 
     for (size_t i = 0; i < agent->max_steps; i++) {
         st = agent->step(agent->history, agent->user_data);
-        if (st != FOSSIL_SI_OK) {
+        if (st != 0) {
             return st; /* stop on any non-OK, including intentional termination */
         }
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 void fossil_si_agent_free(fossil_si_agent_t *agent)

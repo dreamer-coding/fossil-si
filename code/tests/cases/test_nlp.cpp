@@ -58,18 +58,18 @@ FOSSIL_TEARDOWN(cpp_nlp_suite)
 FOSSIL_TEST(cpp_test_si_nlp_tolower_ascii)
 {
     char text[] = "Fossil Logic 123!";
-    fossil_si_status_t status = fossil_si_nlp_tolower_ascii(text, sizeof(text) - 1);
+    int status = fossil_si_nlp_tolower_ascii(text, sizeof(text) - 1);
 
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(strcmp(text, "fossil logic 123!") == 0);
 }
 
 FOSSIL_TEST(cpp_test_si_nlp_char_histogram)
 {
     uint32_t histogram[256] = {0};
-    fossil_si_status_t status = fossil_si_nlp_char_histogram("abaca", histogram);
+    int status = fossil_si_nlp_char_histogram("abaca", histogram);
 
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(histogram[(unsigned char)'a'] == 3);
     ASSUME_ITS_TRUE(histogram[(unsigned char)'b'] == 1);
     ASSUME_ITS_TRUE(histogram[(unsigned char)'c'] == 1);
@@ -82,12 +82,12 @@ FOSSIL_TEST(cpp_test_si_nlp_jaccard)
     fossil_si_nlp_token_t tokens_b[4];
     size_t count_a = 0;
     size_t count_b = 0;
-    fossil_si_status_t status = fossil_si_nlp_tokenize(
+    int status = fossil_si_nlp_tokenize(
         "red blue", tokens_a, 4, &count_a);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
 
     status = fossil_si_nlp_tokenize("blue green", tokens_b, 4, &count_b);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
 
     double similarity = fossil_si_nlp_jaccard(tokens_a, count_a,
                                                tokens_b, count_b);

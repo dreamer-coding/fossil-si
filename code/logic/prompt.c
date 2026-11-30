@@ -72,15 +72,15 @@ static const char *lookup(const char *key, size_t key_len,
     return NULL; /* leave placeholder untouched */
 }
 
-fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
+int fossil_si_prompt_render(const char *tmpl,
                                            const char *const *keys,
                                            const char *const *values,
                                            size_t pair_count,
                                            char *out, size_t out_size,
                                            size_t *out_needed)
 {
-    if (!tmpl) return FOSSIL_SI_ERR_NULL;
-    if (pair_count > 0 && (!keys || !values)) return FOSSIL_SI_ERR_NULL;
+    if (!tmpl) return -1;
+    if (pair_count > 0 && (!keys || !values)) return -1;
 
     /* First pass: compute required size */
     size_t needed = 0;
@@ -109,7 +109,7 @@ fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
     if (out_needed) *out_needed = needed;
 
     if (!out || out_size < needed) {
-        return FOSSIL_SI_ERR_RANGE;
+        return -2;
     }
 
     /* Second pass: write */
@@ -140,5 +140,5 @@ fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
         *dst++ = *p++;
     }
     *dst = '\0';
-    return FOSSIL_SI_OK;
+    return 0;
 }

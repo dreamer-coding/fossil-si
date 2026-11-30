@@ -58,10 +58,10 @@ FOSSIL_TEARDOWN(cpp_agent_suite)
 typedef struct cpp_agent_test_context {
     size_t calls;
     size_t stop_after;
-    fossil_si_status_t stop_status;
+    int stop_status;
 } cpp_agent_test_context_t;
 
-static fossil_si_status_t cpp_agent_test_step(fossil_si_chat_history_t *history,
+static int cpp_agent_test_step(fossil_si_chat_history_t *history,
                                              void *user_data)
 {
     cpp_agent_test_context_t *context = (cpp_agent_test_context_t *)user_data;
@@ -69,31 +69,31 @@ static fossil_si_status_t cpp_agent_test_step(fossil_si_chat_history_t *history,
     context->calls++;
     if (context->stop_after != 0 && context->calls >= context->stop_after)
         return context->stop_status;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 FOSSIL_TEST(cpp_test_si_agent_runs_to_max_steps)
 {
-    cpp_agent_test_context_t context = {0, 0, FOSSIL_SI_OK};
+    cpp_agent_test_context_t context = {0, 0, 0};
     fossil_si_agent_t agent;
-    fossil_si_status_t status = fossil::si::Agent::init(
+    int status = fossil::si::Agent::init(
         &agent, "You are a test agent.", cpp_agent_test_step, &context, 3);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
 
     status = fossil::si::Agent::run(&agent, "Run the test loop.");
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
     ASSUME_ITS_TRUE(context.calls == 3);
     fossil::si::Agent::free(&agent);
 }
 
 FOSSIL_TEST(cpp_test_si_agent_stops_on_step_status)
 {
-    fossil_si_status_t stop_status = (fossil_si_status_t)1;
+    int stop_status = (int)1;
     cpp_agent_test_context_t context = {0, 2, stop_status};
     fossil_si_agent_t agent;
-    fossil_si_status_t status = fossil::si::Agent::init(
+    int status = fossil::si::Agent::init(
         &agent, NULL, cpp_agent_test_step, &context, 5);
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
+    ASSUME_ITS_TRUE(status == 0);
 
     status = fossil::si::Agent::run(&agent, "Stop after two steps.");
     ASSUME_ITS_TRUE(status == stop_status);

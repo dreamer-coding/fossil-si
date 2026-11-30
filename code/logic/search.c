@@ -75,11 +75,11 @@ double fossil_si_search_l2(const float *a, const float *b, size_t dim)
 
 /* ---- inverted index ------------------------------------------------------- */
 
-fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
+int fossil_si_search_index_init(fossil_si_search_index_t *idx,
                                                size_t initial_terms)
 {
     if (!idx) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     idx->own_terms         = NULL;
     idx->term_count    = 0;
@@ -92,10 +92,10 @@ fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
     idx->own_terms = (fossil_si_search_term_t *)calloc(initial_terms,
                                                    sizeof(fossil_si_search_term_t));
     if (!idx->own_terms) {
-        return FOSSIL_SI_ERR_NOMEM;
+        return -3;
     }
     idx->term_capacity = initial_terms;
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 static fossil_si_search_term_t *find_term(const fossil_si_search_index_t *idx,
@@ -145,16 +145,16 @@ static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *id
     return t;
 }
 
-fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
+int fossil_si_search_index_add(fossil_si_search_index_t *idx,
                                               const fossil_si_nlp_token_t *tokens,
                                               size_t token_count,
                                               uint32_t *out_doc_id)
 {
     if (!idx) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
     if (token_count > 0 && !tokens) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
 
     uint32_t doc_id = idx->next_doc_id++;
@@ -166,7 +166,7 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
         fossil_si_search_term_t *t =
             find_or_create_term(idx, tokens[i].start, tokens[i].length);
         if (!t) {
-            return FOSSIL_SI_ERR_NOMEM;
+            return -3;
         }
 
         size_t j;
@@ -182,7 +182,7 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
                 fossil_si_search_posting_t *np = (fossil_si_search_posting_t *)realloc(
                     t->postings, nc * sizeof(fossil_si_search_posting_t));
                 if (!np) {
-                    return FOSSIL_SI_ERR_NOMEM;
+                    return -3;
                 }
                 t->postings = np;
                 t->posting_capacity = nc;
@@ -196,16 +196,16 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
     if (out_doc_id) {
         *out_doc_id = doc_id;
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
-fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
+int fossil_si_search_index_get(const fossil_si_search_index_t *idx,
                                               const char *search_term,
                                               const fossil_si_search_posting_t **out_postings,
                                               size_t *out_count)
 {
     if (!idx || !search_term || !out_postings) {
-        return FOSSIL_SI_ERR_NULL;
+        return -1;
     }
 
     size_t len = strlen(search_term);
@@ -215,14 +215,14 @@ fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *id
         if (out_count) {
             *out_count = 0;
         }
-        return FOSSIL_SI_ERR_NOTFOUND;
+        return -6;
     }
 
     *out_postings = t->postings;
     if (out_count) {
         *out_count = t->posting_count;
     }
-    return FOSSIL_SI_OK;
+    return 0;
 }
 
 void fossil_si_search_index_free(fossil_si_search_index_t *idx)

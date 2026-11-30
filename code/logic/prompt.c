@@ -23,3 +23,91 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/prompt.h"
+#include "fossil/si/framework.h"
+#include <string.h>
+#include <stdio.h>
+
+static const char *lookup(const char *key, size_t key_len,
+                          const char *const *keys,
+                          const char *const *values,
+                          size_t pair_count)
+{
+    for (size_t i = 0; i < pair_count; i++) {
+        if (keys[i] && strlen(keys[i]) == key_len &&
+            memcmp(keys[i], key, key_len) == 0) {
+            return values[i] ? values[i] : "";
+        }
+    }
+    return NULL; /* leave placeholder untouched */
+}
+
+fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
+                                           const char *const *keys,
+                                           const char *const *values,
+                                           size_t pair_count,
+                                           char *out, size_t out_size,
+                                           size_t *out_needed)
+{
+    if (!tmpl) return FOSSIL_SI_ERR_NULL;
+    if (pair_count > 0 && (!keys || !values)) return FOSSIL_SI_ERR_NULL;
+
+    /* First pass: compute required size */
+    size_t needed = 0;
+    const char *p = tmpl;
+    while (*p) {
+        if (p[0] == '{' && p[1] == '{') {
+            const char *start = p + 2;
+            const char *end = strstr(start, "}}");
+            if (end) {
+                size_t klen = (size_t)(end - start);
+                const char *val = lookup(start, klen, keys, values, pair_count);
+                if (val) {
+                    needed += strlen(val);
+                } else {
+                    needed += 2 + klen + 2; /* keep original {{key}} */
+                }
+                p = end + 2;
+                continue;
+            }
+        }
+        needed++;
+        p++;
+    }
+    needed += 1; /* null */
+
+    if (out_needed) *out_needed = needed;
+
+    if (!out || out_size < needed) {
+        return FOSSIL_SI_ERR_RANGE;
+    }
+
+    /* Second pass: write */
+    char *dst = out;
+    p = tmpl;
+    while (*p) {
+        if (p[0] == '{' && p[1] == '{') {
+            const char *start = p + 2;
+            const char *end = strstr(start, "}}");
+            if (end) {
+                size_t klen = (size_t)(end - start);
+                const char *val = lookup(start, klen, keys, values, pair_count);
+                if (val) {
+                    size_t vlen = strlen(val);
+                    memcpy(dst, val, vlen);
+                    dst += vlen;
+                } else {
+                    /* copy original placeholder */
+                    *dst++ = '{'; *dst++ = '{';
+                    memcpy(dst, start, klen);
+                    dst += klen;
+                    *dst++ = '}'; *dst++ = '}';
+                }
+                p = end + 2;
+                continue;
+            }
+        }
+        *dst++ = *p++;
+    }
+    *dst = '\0';
+    return FOSSIL_SI_OK;
+}

@@ -23,3 +23,111 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/anomaly.h"
+#include "fossil/si/framework.h"
+#include <stdlib.h>
+#include <math.h>
+#include <float.h>
+
+void fossil_si_anomaly_welford_init(fossil_si_anomaly_welford_t *w)
+{
+    if (!w) return;
+    w->count = 0;
+    w->mean  = 0.0;
+    w->m2    = 0.0;
+}
+
+void fossil_si_anomaly_welford_update(fossil_si_anomaly_welford_t *w, double value)
+{
+    if (!w) return;
+    w->count++;
+    double delta  = value - w->mean;
+    w->mean      += delta / (double)w->count;
+    double delta2 = value - w->mean;
+    w->m2        += delta * delta2;
+}
+
+double fossil_si_anomaly_welford_mean(const fossil_si_anomaly_welford_t *w)
+{
+    if (!w || w->count == 0) return 0.0;
+    return w->mean;
+}
+
+double fossil_si_anomaly_welford_variance(const fossil_si_anomaly_welford_t *w)
+{
+    if (!w || w->count < 2) return 0.0;
+    return w->m2 / (double)(w->count - 1);
+}
+
+double fossil_si_anomaly_welford_stddev(const fossil_si_anomaly_welford_t *w)
+{
+    double var = fossil_si_anomaly_welford_variance(w);
+    return sqrt(var);
+}
+
+double fossil_si_anomaly_welford_zscore(const fossil_si_anomaly_welford_t *w, double value)
+{
+    if (!w || w->count < 2) return 0.0;
+    double sd = fossil_si_anomaly_welford_stddev(w);
+    if (sd < DBL_EPSILON) return 0.0;
+    return (value - w->mean) / sd;
+}
+
+bool fossil_si_anomaly_is_outlier_z(const fossil_si_anomaly_welford_t *w,
+                                   double value, double threshold)
+{
+    double z = fossil_si_anomaly_welford_zscore(w, value);
+    return (z > threshold) || (z < -threshold);
+}
+
+fossil_si_status_t fossil_si_anomaly_window_init(fossil_si_anomaly_window_t *win,
+                                                 size_t capacity)
+{
+    if (!win) return FOSSIL_SI_ERR_NULL;
+    if (capacity == 0) return FOSSIL_SI_ERR_RANGE;
+
+    win->values = (double *)calloc(capacity, sizeof(double));
+    if (!win->values) return FOSSIL_SI_ERR_NOMEM;
+
+    win->capacity = capacity;
+    win->count    = 0;
+    win->head     = 0;
+    return FOSSIL_SI_OK;
+}
+
+void fossil_si_anomaly_window_push(fossil_si_anomaly_window_t *win, double value)
+{
+    if (!win || !win->values) return;
+    win->values[win->head] = value;
+    win->head = (win->head + 1) % win->capacity;
+    if (win->count < win->capacity) win->count++;
+}
+
+double fossil_si_anomaly_window_max(const fossil_si_anomaly_window_t *win)
+{
+    if (!win || win->count == 0) return -DBL_MAX;
+    double m = win->values[0];
+    for (size_t i = 1; i < win->count; i++) {
+        if (win->values[i] > m) m = win->values[i];
+    }
+    return m;
+}
+
+double fossil_si_anomaly_window_min(const fossil_si_anomaly_window_t *win)
+{
+    if (!win || win->count == 0) return DBL_MAX;
+    double m = win->values[0];
+    for (size_t i = 1; i < win->count; i++) {
+        if (win->values[i] < m) m = win->values[i];
+    }
+    return m;
+}
+
+void fossil_si_anomaly_window_free(fossil_si_anomaly_window_t *win)
+{
+    if (!win) return;
+    free(win->values);
+    win->values   = NULL;
+    win->capacity = 0;
+    win->count    = 0;
+    win->head     = 0;
+}

@@ -23,3 +23,59 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/agent.h"
+#include "fossil/si/framework.h"
+
+fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
+                                        const char *system_prompt,
+                                        fossil_si_agent_step_fn step,
+                                        void *user_data,
+                                        size_t max_steps)
+{
+    if (!agent) return FOSSIL_SI_ERR_NULL;
+
+    fossil_si_status_t st = fossil_si_chat_history_init(&agent->history, 16);
+    if (st != FOSSIL_SI_OK) return st;
+
+    if (system_prompt && system_prompt[0]) {
+        st = fossil_si_chat_history_append(&agent->history,
+                                           FOSSIL_SI_CHAT_ROLE_SYSTEM,
+                                           system_prompt);
+        if (st != FOSSIL_SI_OK) {
+            fossil_si_chat_history_free(&agent->history);
+            return st;
+        }
+    }
+
+    agent->step      = step;
+    agent->user_data = user_data;
+    agent->max_steps = max_steps ? max_steps : 8;
+    return FOSSIL_SI_OK;
+}
+
+fossil_si_status_t fossil_si_agent_run(fossil_si_agent_t *agent,
+                                       const char *user_message)
+{
+    if (!agent || !user_message) return FOSSIL_SI_ERR_NULL;
+    if (!agent->step) return FOSSIL_SI_ERR_STATE;
+
+    fossil_si_status_t st = fossil_si_chat_history_append(&agent->history,
+                                                          FOSSIL_SI_CHAT_ROLE_USER,
+                                                          user_message);
+    if (st != FOSSIL_SI_OK) return st;
+
+    for (size_t i = 0; i < agent->max_steps; i++) {
+        st = agent->step(&agent->history, agent->user_data);
+        if (st != FOSSIL_SI_OK) {
+            return st; /* stop on any non-OK, including intentional termination */
+        }
+    }
+    return FOSSIL_SI_OK;
+}
+
+void fossil_si_agent_free(fossil_si_agent_t *agent)
+{
+    if (!agent) return;
+    fossil_si_chat_history_free(&agent->history);
+    agent->step      = NULL;
+    agent->user_data = NULL;
+}

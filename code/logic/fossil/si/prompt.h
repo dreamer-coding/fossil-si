@@ -25,26 +25,58 @@
 #ifndef FOSSIL_SI_PROMPT_H
 #define FOSSIL_SI_PROMPT_H
 
-
+#include "framework.h"
+#include <stddef.h>
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-
+/**
+ * Very small mustache-like substitution.
+ * Replaces occurrences of {{key}} with the corresponding value.
+ * Keys and values are plain C strings; no escaping is performed.
+ *
+ * @param tmpl        Template string.
+ * @param keys        Array of key names.
+ * @param values      Array of replacement values (same length as keys).
+ * @param pair_count  Number of key/value pairs.
+ * @param out         Output buffer (may be NULL to query size).
+ * @param out_size    Capacity of out.
+ * @param out_needed  Required size including null terminator (may be NULL).
+ */
+fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
+                                           const char *const *keys,
+                                           const char *const *values,
+                                           size_t pair_count,
+                                           char *out, size_t out_size,
+                                           size_t *out_needed);
 
 #ifdef __cplusplus
 }
-
-/**
- * Fossil namespace.
- */
-namespace fossil::si {
-
-
-} // namespace fossil::si
-
 #endif
+
+#ifdef __cplusplus
+
+namespace fossil {
+namespace si {
+
+class Prompt {
+public:
+    static fossil_si_status_t render(const char *tmpl,
+                                     const char *const *keys,
+                                     const char *const *values,
+                                     size_t pair_count,
+                                     char *out, size_t out_size,
+                                     size_t *out_needed) {
+        return fossil_si_prompt_render(tmpl, keys, values, pair_count,
+                                       out, out_size, out_needed);
+    }
+};
+
+} // namespace si
+} // namespace fossil
+
+#endif /* __cplusplus */
 
 #endif /* FOSSIL_SI_PROMPT_H */

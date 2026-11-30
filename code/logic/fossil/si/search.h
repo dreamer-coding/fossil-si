@@ -25,26 +25,125 @@
 #ifndef FOSSIL_SI_SEARCH_H
 #define FOSSIL_SI_SEARCH_H
 
-
+#include "framework.h"
+#include "nlp.h"
+#include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
+/* -------------------------------------------------------------------------- */
+/* Dense vector helpers (caller-owned float arrays)                           */
+/* -------------------------------------------------------------------------- */
 
+/**
+ * Dot product of two vectors of equal dimension.
+ */
+double fossil_si_search_dot(const float *a, const float *b, size_t dim);
+
+/**
+ * Cosine similarity. Returns 0.0 if either vector has zero magnitude.
+ */
+double fossil_si_search_cosine(const float *a, const float *b, size_t dim);
+
+/**
+ * L2 (Euclidean) distance.
+ */
+double fossil_si_search_l2(const float *a, const float *b, size_t dim);
+
+/* -------------------------------------------------------------------------- */
+/* Minimal inverted index (term → document id list)                           */
+/* Intentionally simple and readable for auditability.                        */
+/* -------------------------------------------------------------------------- */
+
+typedef struct fossil_si_search_posting {
+    uint32_t doc_id;
+    uint32_t tf;       /* term frequency in the document */
+} fossil_si_search_posting_t;
+
+typedef struct fossil_si_search_term {
+    char                       *term;     /* owned */
+    fossil_si_search_posting_t *postings;
+    size_t                      posting_count;
+    size_t                      posting_capacity;
+} fossil_si_search_term_t;
+
+typedef struct fossil_si_search_index {
+    fossil_si_search_term_t *terms;
+    size_t                   term_count;
+    size_t                   term_capacity;
+    uint32_t                 next_doc_id;
+} fossil_si_search_index_t;
+
+fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
+                                               size_t initial_terms);
+
+/**
+ * Add a document. Tokens are taken from the provided array (already tokenized).
+ * Returns the assigned document id via out_doc_id (may be NULL).
+ */
+fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
+                                              const fossil_si_nlp_token_t *tokens,
+                                              size_t token_count,
+                                              uint32_t *out_doc_id);
+
+/**
+ * Retrieve postings for an exact term (case-sensitive on the stored form).
+ * out_postings points into the index; do not free.
+ */
+fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
+                                              const char *term,
+                                              const fossil_si_search_posting_t **out_postings,
+                                              size_t *out_count);
+
+void fossil_si_search_index_free(fossil_si_search_index_t *idx);
 
 #ifdef __cplusplus
 }
-
-/**
- * Fossil namespace.
- */
-namespace fossil::si {
-
-
-} // namespace fossil::si
-
 #endif
+
+#ifdef __cplusplus
+
+namespace fossil {
+namespace si {
+
+class Search {
+public:
+    static double dot(const float *a, const float *b, size_t dim) {
+        return fossil_si_search_dot(a, b, dim);
+    }
+    static double cosine(const float *a, const float *b, size_t dim) {
+        return fossil_si_search_cosine(a, b, dim);
+    }
+    static double l2(const float *a, const float *b, size_t dim) {
+        return fossil_si_search_l2(a, b, dim);
+    }
+
+    static fossil_si_status_t index_init(fossil_si_search_index_t *idx, size_t initial_terms) {
+        return fossil_si_search_index_init(idx, initial_terms);
+    }
+    static fossil_si_status_t index_add(fossil_si_search_index_t *idx,
+                                        const fossil_si_nlp_token_t *tokens,
+                                        size_t token_count,
+                                        uint32_t *out_doc_id) {
+        return fossil_si_search_index_add(idx, tokens, token_count, out_doc_id);
+    }
+    static fossil_si_status_t index_get(const fossil_si_search_index_t *idx,
+                                        const char *term,
+                                        const fossil_si_search_posting_t **out_postings,
+                                        size_t *out_count) {
+        return fossil_si_search_index_get(idx, term, out_postings, out_count);
+    }
+    static void index_free(fossil_si_search_index_t *idx) {
+        fossil_si_search_index_free(idx);
+    }
+};
+
+} // namespace si
+} // namespace fossil
+
+#endif /* __cplusplus */
 
 #endif /* FOSSIL_SI_SEARCH_H */

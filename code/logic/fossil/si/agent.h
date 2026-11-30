@@ -25,26 +25,80 @@
 #ifndef FOSSIL_SI_AGENT_H
 #define FOSSIL_SI_AGENT_H
 
-
+#include "framework.h"
+#include "chat.h"
+#include <stddef.h>
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
+/**
+ * Simple step callback used by the agent loop.
+ * Receives the current history and an opaque user context.
+ * Should append an assistant (or tool) message and return FOSSIL_SI_OK
+ * to continue, or any other status to stop.
+ */
+typedef fossil_si_status_t (*fossil_si_agent_step_fn)(
+    fossil_si_chat_history_t *history,
+    void *user_data);
 
+typedef struct fossil_si_agent {
+    fossil_si_chat_history_t history;
+    fossil_si_agent_step_fn  step;
+    void                    *user_data;
+    size_t                   max_steps;
+} fossil_si_agent_t;
+
+/**
+ * Initialize an agent with an optional system prompt and step function.
+ */
+fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
+                                        const char *system_prompt,
+                                        fossil_si_agent_step_fn step,
+                                        void *user_data,
+                                        size_t max_steps);
+
+/**
+ * Append a user message and run the step loop until the step returns
+ * non-OK or max_steps is reached.
+ */
+fossil_si_status_t fossil_si_agent_run(fossil_si_agent_t *agent,
+                                       const char *user_message);
+
+void fossil_si_agent_free(fossil_si_agent_t *agent);
 
 #ifdef __cplusplus
 }
-
-/**
- * Fossil namespace.
- */
-namespace fossil::si {
-
-
-} // namespace fossil::si
-
 #endif
+
+#ifdef __cplusplus
+
+namespace fossil {
+namespace si {
+
+class Agent {
+public:
+    static fossil_si_status_t init(fossil_si_agent_t *agent,
+                                   const char *system_prompt,
+                                   fossil_si_agent_step_fn step,
+                                   void *user_data,
+                                   size_t max_steps) {
+        return fossil_si_agent_init(agent, system_prompt, step, user_data, max_steps);
+    }
+
+    static fossil_si_status_t run(fossil_si_agent_t *agent, const char *user_message) {
+        return fossil_si_agent_run(agent, user_message);
+    }
+
+    static void free(fossil_si_agent_t *agent) {
+        fossil_si_agent_free(agent);
+    }
+};
+
+} // namespace si
+} // namespace fossil
+
+#endif /* __cplusplus */
 
 #endif /* FOSSIL_SI_AGENT_H */

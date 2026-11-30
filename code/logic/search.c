@@ -23,3 +23,170 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/search.h"
+#include "fossil/si/framework.h"
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+double fossil_si_search_dot(const float *a, const float *b, size_t dim)
+{
+    if (!a || !b) return 0.0;
+    double sum = 0.0;
+    for (size_t i = 0; i < dim; i++) {
+        sum += (double)a[i] * (double)b[i];
+    }
+    return sum;
+}
+
+double fossil_si_search_cosine(const float *a, const float *b, size_t dim)
+{
+    if (!a || !b) return 0.0;
+    double dot = 0.0, na = 0.0, nb = 0.0;
+    for (size_t i = 0; i < dim; i++) {
+        double va = (double)a[i];
+        double vb = (double)b[i];
+        dot += va * vb;
+        na  += va * va;
+        nb  += vb * vb;
+    }
+    if (na <= 0.0 || nb <= 0.0) return 0.0;
+    return dot / (sqrt(na) * sqrt(nb));
+}
+
+double fossil_si_search_l2(const float *a, const float *b, size_t dim)
+{
+    if (!a || !b) return 0.0;
+    double sum = 0.0;
+    for (size_t i = 0; i < dim; i++) {
+        double d = (double)a[i] - (double)b[i];
+        sum += d * d;
+    }
+    return sqrt(sum);
+}
+
+/* ---- inverted index (linear term lookup for simplicity / auditability) ---- */
+
+fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
+                                               size_t initial_terms)
+{
+    if (!idx) return FOSSIL_SI_ERR_NULL;
+    idx->terms         = NULL;
+    idx->term_count    = 0;
+    idx->term_capacity = 0;
+    idx->next_doc_id   = 0;
+
+    if (initial_terms == 0) initial_terms = 64;
+    idx->terms = (fossil_si_search_term_t *)calloc(initial_terms, sizeof(fossil_si_search_term_t));
+    if (!idx->terms) return FOSSIL_SI_ERR_NOMEM;
+    idx->term_capacity = initial_terms;
+    return FOSSIL_SI_OK;
+}
+
+static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *idx,
+                                                   const char *term, size_t term_len)
+{
+    for (size_t i = 0; i < idx->term_count; i++) {
+        if (strlen(idx->terms[i].term) == term_len &&
+            memcmp(idx->terms[i].term, term, term_len) == 0) {
+            return &idx->terms[i];
+        }
+    }
+
+    if (idx->term_count >= idx->term_capacity) {
+        size_t new_cap = idx->term_capacity * 2;
+        fossil_si_search_term_t *n = (fossil_si_search_term_t *)realloc(
+            idx->terms, new_cap * sizeof(fossil_si_search_term_t));
+        if (!n) return NULL;
+        idx->terms = n;
+        idx->term_capacity = new_cap;
+        memset(&idx->terms[idx->term_count], 0,
+               (new_cap - idx->term_count) * sizeof(fossil_si_search_term_t));
+    }
+
+    fossil_si_search_term_t *t = &idx->terms[idx->term_count];
+    t->term = (char *)malloc(term_len + 1);
+    if (!t->term) return NULL;
+    memcpy(t->term, term, term_len);
+    t->term[term_len] = '\0';
+    t->postings = NULL;
+    t->posting_count = 0;
+    t->posting_capacity = 0;
+    idx->term_count++;
+    return t;
+}
+
+fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
+                                              const fossil_si_nlp_token_t *tokens,
+                                              size_t token_count,
+                                              uint32_t *out_doc_id)
+{
+    if (!idx) return FOSSIL_SI_ERR_NULL;
+    if (token_count > 0 && !tokens) return FOSSIL_SI_ERR_NULL;
+
+    uint32_t doc_id = idx->next_doc_id++;
+
+    for (size_t i = 0; i < token_count; i++) {
+        if (tokens[i].length == 0) continue;
+        fossil_si_search_term_t *t = find_or_create_term(idx, tokens[i].start, tokens[i].length);
+        if (!t) return FOSSIL_SI_ERR_NOMEM;
+
+        /* find existing posting for this doc or append */
+        size_t j;
+        for (j = 0; j < t->posting_count; j++) {
+            if (t->postings[j].doc_id == doc_id) {
+                t->postings[j].tf++;
+                break;
+            }
+        }
+        if (j == t->posting_count) {
+            if (t->posting_count >= t->posting_capacity) {
+                size_t nc = t->posting_capacity ? t->posting_capacity * 2 : 4;
+                fossil_si_search_posting_t *np = (fossil_si_search_posting_t *)realloc(
+                    t->postings, nc * sizeof(fossil_si_search_posting_t));
+                if (!np) return FOSSIL_SI_ERR_NOMEM;
+                t->postings = np;
+                t->posting_capacity = nc;
+            }
+            t->postings[t->posting_count].doc_id = doc_id;
+            t->postings[t->posting_count].tf     = 1;
+            t->posting_count++;
+        }
+    }
+
+    if (out_doc_id) *out_doc_id = doc_id;
+    return FOSSIL_SI_OK;
+}
+
+fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
+                                              const char *term,
+                                              const fossil_si_search_posting_t **out_postings,
+                                              size_t *out_count)
+{
+    if (!idx || !term || !out_postings) return FOSSIL_SI_ERR_NULL;
+
+    size_t len = strlen(term);
+    for (size_t i = 0; i < idx->term_count; i++) {
+        if (strlen(idx->terms[i].term) == len &&
+            memcmp(idx->terms[i].term, term, len) == 0) {
+            *out_postings = idx->terms[i].postings;
+            if (out_count) *out_count = idx->terms[i].posting_count;
+            return FOSSIL_SI_OK;
+        }
+    }
+    *out_postings = NULL;
+    if (out_count) *out_count = 0;
+    return FOSSIL_SI_ERR_NOTFOUND;
+}
+
+void fossil_si_search_index_free(fossil_si_search_index_t *idx)
+{
+    if (!idx) return;
+    for (size_t i = 0; i < idx->term_count; i++) {
+        free(idx->terms[i].term);
+        free(idx->terms[i].postings);
+    }
+    free(idx->terms);
+    idx->terms = NULL;
+    idx->term_count = 0;
+    idx->term_capacity = 0;
+}

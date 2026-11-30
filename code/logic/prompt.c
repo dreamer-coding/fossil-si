@@ -23,7 +23,6 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/prompt.h"
-#include "fossil/si/framework.h"
 #include <string.h>
 #include <stdio.h>
 

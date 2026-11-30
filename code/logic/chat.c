@@ -23,7 +23,6 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/chat.h"
-#include "fossil/si/framework.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

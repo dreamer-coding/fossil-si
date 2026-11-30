@@ -23,7 +23,6 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/agent.h"
-#include "fossil/si/framework.h"
 
 fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
                                         const char *system_prompt,

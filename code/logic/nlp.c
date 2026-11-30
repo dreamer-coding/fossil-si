@@ -23,17 +23,31 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/nlp.h"
-#include "fossil/si/framework.h"
-#include <ctype.h>
 #include <string.h>
 
 static int is_token_char(unsigned char c)
 {
-    /* Keep alnum and a few common intra-word characters for CLI text */
     return (c >= '0' && c <= '9') ||
            (c >= 'A' && c <= 'Z') ||
            (c >= 'a' && c <= 'z') ||
            c == '_' || c == '-' || c == '\'';
+}
+
+static int token_eq(const fossil_si_nlp_token_t *a, const fossil_si_nlp_token_t *b)
+{
+    return a->length == b->length &&
+           (a->length == 0 || memcmp(a->start, b->start, a->length) == 0);
+}
+
+/* Return 1 if tokens[0..idx-1] already contains the same token as tokens[idx]. */
+static int token_seen_before(const fossil_si_nlp_token_t *tokens, size_t idx)
+{
+    for (size_t i = 0; i < idx; i++) {
+        if (token_eq(&tokens[i], &tokens[idx])) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
@@ -45,7 +59,9 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
         return FOSSIL_SI_ERR_NULL;
     }
     if (max_tokens == 0) {
-        if (out_count) *out_count = 0;
+        if (out_count) {
+            *out_count = 0;
+        }
         return FOSSIL_SI_OK;
     }
 
@@ -53,11 +69,12 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
     const char *p = text;
 
     while (*p && count < max_tokens) {
-        /* skip non-token characters */
         while (*p && !is_token_char((unsigned char)*p)) {
             p++;
         }
-        if (!*p) break;
+        if (!*p) {
+            break;
+        }
 
         const char *start = p;
         while (*p && is_token_char((unsigned char)*p)) {
@@ -69,13 +86,17 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
         count++;
     }
 
-    if (out_count) *out_count = count;
+    if (out_count) {
+        *out_count = count;
+    }
     return FOSSIL_SI_OK;
 }
 
 fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len)
 {
-    if (!buf) return FOSSIL_SI_ERR_NULL;
+    if (!buf && len > 0) {
+        return FOSSIL_SI_ERR_NULL;
+    }
     for (size_t i = 0; i < len; i++) {
         unsigned char c = (unsigned char)buf[i];
         if (c >= 'A' && c <= 'Z') {
@@ -87,7 +108,9 @@ fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len)
 
 fossil_si_status_t fossil_si_nlp_char_histogram(const char *text, uint32_t hist[256])
 {
-    if (!text || !hist) return FOSSIL_SI_ERR_NULL;
+    if (!text || !hist) {
+        return FOSSIL_SI_ERR_NULL;
+    }
     memset(hist, 0, 256 * sizeof(uint32_t));
     for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
         hist[*p]++;
@@ -95,30 +118,50 @@ fossil_si_status_t fossil_si_nlp_char_histogram(const char *text, uint32_t hist[
     return FOSSIL_SI_OK;
 }
 
-/* Very small exact-match Jaccard for auditability.
- * For larger sets a hash table would be preferable; this is intentionally
- * O(n*m) and suitable only for modest token counts.
+/*
+ * Set Jaccard similarity over unique tokens (order-insensitive).
+ * O(n*m); suitable for modest CLI token counts and fully auditable.
  */
 double fossil_si_nlp_jaccard(const fossil_si_nlp_token_t *a, size_t a_count,
                              const fossil_si_nlp_token_t *b, size_t b_count)
 {
-    if ((!a && a_count) || (!b && b_count)) return 0.0;
-    if (a_count == 0 && b_count == 0) return 1.0;
-    if (a_count == 0 || b_count == 0) return 0.0;
+    if ((a_count > 0 && !a) || (b_count > 0 && !b)) {
+        return 0.0;
+    }
+    if (a_count == 0 && b_count == 0) {
+        return 1.0;
+    }
+    if (a_count == 0 || b_count == 0) {
+        return 0.0;
+    }
 
+    size_t unique_a = 0;
+    size_t unique_b = 0;
     size_t intersection = 0;
 
     for (size_t i = 0; i < a_count; i++) {
+        if (token_seen_before(a, i)) {
+            continue;
+        }
+        unique_a++;
         for (size_t j = 0; j < b_count; j++) {
-            if (a[i].length == b[j].length &&
-                memcmp(a[i].start, b[j].start, a[i].length) == 0) {
+            if (token_eq(&a[i], &b[j])) {
                 intersection++;
                 break;
             }
         }
     }
 
-    size_t union_size = a_count + b_count - intersection;
-    if (union_size == 0) return 0.0;
+    for (size_t j = 0; j < b_count; j++) {
+        if (token_seen_before(b, j)) {
+            continue;
+        }
+        unique_b++;
+    }
+
+    size_t union_size = unique_a + unique_b - intersection;
+    if (union_size == 0) {
+        return 0.0;
+    }
     return (double)intersection / (double)union_size;
 }

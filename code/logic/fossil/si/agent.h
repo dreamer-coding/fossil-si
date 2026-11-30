@@ -26,8 +26,11 @@
 #define FOSSIL_SI_AGENT_H
 
 #include "framework.h"
-#include "chat.h"
 #include <stddef.h>
+
+/* Keep this header usable when included by framework.h while chat.h is
+ * still being parsed. */
+typedef struct fossil_si_chat_history fossil_si_chat_history_t;
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,7 +47,7 @@ typedef fossil_si_status_t (*fossil_si_agent_step_fn)(
     void *user_data);
 
 typedef struct fossil_si_agent {
-    fossil_si_chat_history_t history;
+    fossil_si_chat_history_t *history;
     fossil_si_agent_step_fn  step;
     void                    *user_data;
     size_t                   max_steps;

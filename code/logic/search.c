@@ -102,8 +102,8 @@ static fossil_si_search_term_t *find_term(const fossil_si_search_index_t *idx,
                                          const char *term, size_t term_len)
 {
     for (size_t i = 0; i < idx->term_count; i++) {
-        if (strlen(idx->terms[i].term) == term_len &&
-            memcmp(idx->terms[i].term, term, term_len) == 0) {
+        if (strlen(idx->terms[i].owned_term) == term_len &&
+            memcmp(idx->terms[i].owned_term, term, term_len) == 0) {
             return &idx->terms[i];
         }
     }
@@ -132,12 +132,12 @@ static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *id
     }
 
     fossil_si_search_term_t *t = &idx->terms[idx->term_count];
-    t->term = (char *)malloc(term_len + 1);
-    if (!t->term) {
+    t->owned_term = (char *)malloc(term_len + 1);
+    if (!t->owned_term) {
         return NULL;
     }
-    memcpy(t->term, term, term_len);
-    t->term[term_len] = '\0';
+    memcpy(t->owned_term, term, term_len);
+    t->owned_term[term_len] = '\0';
     t->postings = NULL;
     t->posting_count = 0;
     t->posting_capacity = 0;
@@ -200,16 +200,16 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
 }
 
 fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
-                                              const char *term,
+                                              const char *search_term,
                                               const fossil_si_search_posting_t **out_postings,
                                               size_t *out_count)
 {
-    if (!idx || !term || !out_postings) {
+    if (!idx || !search_term || !out_postings) {
         return FOSSIL_SI_ERR_NULL;
     }
 
-    size_t len = strlen(term);
-    fossil_si_search_term_t *t = find_term(idx, term, len);
+    size_t len = strlen(search_term);
+    fossil_si_search_term_t *t = find_term(idx, search_term, len);
     if (!t) {
         *out_postings = NULL;
         if (out_count) {
@@ -231,7 +231,7 @@ void fossil_si_search_index_free(fossil_si_search_index_t *idx)
         return;
     }
     for (size_t i = 0; i < idx->term_count; i++) {
-        free(idx->terms[i].term);
+        free(idx->terms[i].owned_term);
         free(idx->terms[i].postings);
     }
     free(idx->terms);

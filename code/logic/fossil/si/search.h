@@ -25,7 +25,6 @@
 #ifndef FOSSIL_SI_SEARCH_H
 #define FOSSIL_SI_SEARCH_H
 
-#include "framework.h"
 #include "nlp.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -64,7 +63,7 @@ typedef struct fossil_si_search_posting {
 } fossil_si_search_posting_t;
 
 typedef struct fossil_si_search_term {
-    char                       *term;     /* owned */
+    char                       *owned_term;     /* owned */
     fossil_si_search_posting_t *postings;
     size_t                      posting_count;
     size_t                      posting_capacity;
@@ -94,7 +93,7 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
  * out_postings points into the index; do not free.
  */
 fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
-                                              const char *term,
+                                              const char *search_term,
                                               const fossil_si_search_posting_t **out_postings,
                                               size_t *out_count);
 

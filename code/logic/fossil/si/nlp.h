@@ -25,9 +25,16 @@
 #ifndef FOSSIL_SI_NLP_H
 #define FOSSIL_SI_NLP_H
 
-#include "framework.h"
 #include <stddef.h>
 #include <stdint.h>
+
+/* Available before framework.h includes search.h. */
+typedef struct fossil_si_nlp_token {
+    const char *start;   /* pointer into original text */
+    size_t      length;  /* byte length */
+} fossil_si_nlp_token_t;
+
+#include "framework.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,14 +49,6 @@ extern "C" {
  * Caller can request fewer via max_tokens.
  */
 #define FOSSIL_SI_NLP_MAX_TOKENS 4096
-
-/**
- * A single token view into the original text (no allocation of token strings).
- */
-typedef struct fossil_si_nlp_token {
-    const char *start;   /* pointer into original text */
-    size_t      length;  /* byte length */
-} fossil_si_nlp_token_t;
 
 /**
  * Tokenize text in-place (no heap allocation of token data).

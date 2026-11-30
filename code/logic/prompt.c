@@ -31,10 +31,42 @@ static const char *lookup(const char *key, size_t key_len,
                           const char *const *values,
                           size_t pair_count)
 {
+    while (key_len > 0 && (*key == ' ' || *key == '\t' ||
+                           *key == '\r' || *key == '\n')) {
+        key++;
+        key_len--;
+    }
+    while (key_len > 0 && (key[key_len - 1] == ' ' ||
+                           key[key_len - 1] == '\t' ||
+                           key[key_len - 1] == '\r' ||
+                           key[key_len - 1] == '\n')) {
+        key_len--;
+    }
+
     for (size_t i = 0; i < pair_count; i++) {
-        if (keys[i] && strlen(keys[i]) == key_len &&
-            memcmp(keys[i], key, key_len) == 0) {
-            return values[i] ? values[i] : "";
+        if (keys[i]) {
+            size_t candidate_len = strlen(keys[i]);
+
+            while (candidate_len > 0 &&
+                   (keys[i][candidate_len - 1] == ' ' ||
+                    keys[i][candidate_len - 1] == '\t' ||
+                    keys[i][candidate_len - 1] == '\r' ||
+                    keys[i][candidate_len - 1] == '\n')) {
+                candidate_len--;
+            }
+
+            const char *candidate = keys[i];
+            while (candidate_len > 0 &&
+                   (*candidate == ' ' || *candidate == '\t' ||
+                    *candidate == '\r' || *candidate == '\n')) {
+                candidate++;
+                candidate_len--;
+            }
+
+            if (candidate_len == key_len &&
+                memcmp(candidate, key, key_len) == 0) {
+                return values[i] ? values[i] : "";
+            }
         }
     }
     return NULL; /* leave placeholder untouched */

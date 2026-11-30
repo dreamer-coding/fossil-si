@@ -70,7 +70,7 @@ typedef struct fossil_si_search_term {
 } fossil_si_search_term_t;
 
 typedef struct fossil_si_search_index {
-    fossil_si_search_term_t *terms;
+    fossil_si_search_term_t *own_terms;
     size_t                   term_count;
     size_t                   term_capacity;
     uint32_t                 next_doc_id;
@@ -130,10 +130,10 @@ public:
         return fossil_si_search_index_add(idx, tokens, token_count, out_doc_id);
     }
     static fossil_si_status_t index_get(const fossil_si_search_index_t *idx,
-                                        const char *term,
+                                        const char *search_term,
                                         const fossil_si_search_posting_t **out_postings,
                                         size_t *out_count) {
-        return fossil_si_search_index_get(idx, term, out_postings, out_count);
+        return fossil_si_search_index_get(idx, search_term, out_postings, out_count);
     }
     static void index_free(fossil_si_search_index_t *idx) {
         fossil_si_search_index_free(idx);

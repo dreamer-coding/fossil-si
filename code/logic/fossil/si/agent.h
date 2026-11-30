@@ -54,7 +54,17 @@ typedef struct fossil_si_agent {
 } fossil_si_agent_t;
 
 /**
- * Initialize an agent with an optional system prompt and step function.
+ * @brief Initialize an agent with an optional system prompt, a step callback, user data, and a maximum number of steps.
+ *
+ * @param agent Pointer to the agent structure to initialize.
+ * @param system_prompt Optional system prompt to set the initial context (can be NULL).
+ * @param step Callback function to be called for each step of the agent's operation.
+ * @param user_data Opaque pointer to user-defined data that will be passed to the step callback.
+ * @param max_steps Maximum number of steps to execute in the agent's run loop.
+ * 
+ * @return FOSSIL_SI_OK on success, or an error code on failure.
+ * 
+ * @note The agent's history will be initialized and the system prompt will be added to the history if provided. The step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
  */
 fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
                                         const char *system_prompt,
@@ -63,12 +73,25 @@ fossil_si_status_t fossil_si_agent_init(fossil_si_agent_t *agent,
                                         size_t max_steps);
 
 /**
- * Append a user message and run the step loop until the step returns
- * non-OK or max_steps is reached.
+ * @brief Run the agent with a user message, invoking the step callback for each step.
+ * 
+ * @param agent Pointer to the initialized agent structure.
+ * @param user_message The message from the user to be added to the agent's history.
+ * 
+ * @return FOSSIL_SI_OK on success, or an error code on failure.
+ * 
+ * @note The user message will be appended to the agent's history, and the step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
  */
 fossil_si_status_t fossil_si_agent_run(fossil_si_agent_t *agent,
                                        const char *user_message);
 
+/**
+ * @brief Free the resources associated with the agent, including its history.
+ * 
+ * @param agent Pointer to the agent structure to free.
+ * 
+ * @note This function will free the agent's history and reset its pointers to NULL. The agent structure itself is not freed; it is the caller's responsibility to manage the memory of the agent structure.
+ */
 void fossil_si_agent_free(fossil_si_agent_t *agent);
 
 #ifdef __cplusplus
@@ -77,30 +100,59 @@ void fossil_si_agent_free(fossil_si_agent_t *agent);
 
 #ifdef __cplusplus
 
-namespace fossil {
-namespace si {
+namespace fossil::si {
 
-class Agent {
-public:
-    static fossil_si_status_t init(fossil_si_agent_t *agent,
-                                   const char *system_prompt,
-                                   fossil_si_agent_step_fn step,
-                                   void *user_data,
-                                   size_t max_steps) {
-        return fossil_si_agent_init(agent, system_prompt, step, user_data, max_steps);
-    }
+    class Agent {
+    public:
 
-    static fossil_si_status_t run(fossil_si_agent_t *agent, const char *user_message) {
-        return fossil_si_agent_run(agent, user_message);
-    }
+        /**
+         * @brief Initialize an agent with an optional system prompt, a step callback, user data, and a maximum number of steps.
+         *
+         * @param agent Pointer to the agent structure to initialize.
+         * @param system_prompt Optional system prompt to set the initial context (can be NULL).
+         * @param step Callback function to be called for each step of the agent's operation.
+         * @param user_data Opaque pointer to user-defined data that will be passed to the step callback.
+         * @param max_steps Maximum number of steps to execute in the agent's run loop.
+         * 
+         * @return FOSSIL_SI_OK on success, or an error code on failure.
+         * 
+         * @note The agent's history will be initialized and the system prompt will be added to the history if provided. The step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
+         */
+        static fossil_si_status_t init(fossil_si_agent_t *agent,
+                                    const char *system_prompt,
+                                    fossil_si_agent_step_fn step,
+                                    void *user_data,
+                                    size_t max_steps) {
+            return fossil_si_agent_init(agent, system_prompt, step, user_data, max_steps);
+        }
 
-    static void free(fossil_si_agent_t *agent) {
-        fossil_si_agent_free(agent);
-    }
-};
+        /**
+         * @brief Run the agent with a user message, invoking the step callback for each step.
+         * 
+         * @param agent Pointer to the initialized agent structure.
+         * @param user_message The message from the user to be added to the agent's history.
+         * 
+         * @return FOSSIL_SI_OK on success, or an error code on failure.
+         * 
+         * @note The user message will be appended to the agent's history, and the step callback will be called for each step until it returns a non-OK status or the maximum number of steps is reached.
+         */
+        static fossil_si_status_t run(fossil_si_agent_t *agent, const char *user_message) {
+            return fossil_si_agent_run(agent, user_message);
+        }
 
-} // namespace si
-} // namespace fossil
+        /**
+         * @brief Free the resources associated with the agent, including its history.
+         * 
+         * @param agent Pointer to the agent structure to free.
+         * 
+         * @note This function will free the agent's history and reset its pointers to NULL. The agent structure itself is not freed; it is the caller's responsibility to manage the memory of the agent structure.
+         */
+        static void free(fossil_si_agent_t *agent) {
+            fossil_si_agent_free(agent);
+        }
+    };
+
+} // namespace fossil::si
 
 #endif /* __cplusplus */
 

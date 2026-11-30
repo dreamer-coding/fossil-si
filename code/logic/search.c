@@ -81,7 +81,7 @@ fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
     if (!idx) {
         return FOSSIL_SI_ERR_NULL;
     }
-    idx->terms         = NULL;
+    idx->own_terms         = NULL;
     idx->term_count    = 0;
     idx->term_capacity = 0;
     idx->next_doc_id   = 0;
@@ -89,9 +89,9 @@ fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
     if (initial_terms == 0) {
         initial_terms = 64;
     }
-    idx->terms = (fossil_si_search_term_t *)calloc(initial_terms,
+    idx->own_terms = (fossil_si_search_term_t *)calloc(initial_terms,
                                                    sizeof(fossil_si_search_term_t));
-    if (!idx->terms) {
+    if (!idx->own_terms) {
         return FOSSIL_SI_ERR_NOMEM;
     }
     idx->term_capacity = initial_terms;
@@ -102,9 +102,9 @@ static fossil_si_search_term_t *find_term(const fossil_si_search_index_t *idx,
                                          const char *term, size_t term_len)
 {
     for (size_t i = 0; i < idx->term_count; i++) {
-        if (strlen(idx->terms[i].owned_term) == term_len &&
-            memcmp(idx->terms[i].owned_term, term, term_len) == 0) {
-            return &idx->terms[i];
+        if (strlen(idx->own_terms[i].owned_term) == term_len &&
+            memcmp(idx->own_terms[i].owned_term, term, term_len) == 0) {
+            return &idx->own_terms[i];
         }
     }
     return NULL;
@@ -121,17 +121,17 @@ static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *id
     if (idx->term_count >= idx->term_capacity) {
         size_t new_cap = idx->term_capacity * 2;
         fossil_si_search_term_t *n = (fossil_si_search_term_t *)realloc(
-            idx->terms, new_cap * sizeof(fossil_si_search_term_t));
+            idx->own_terms, new_cap * sizeof(fossil_si_search_term_t));
         if (!n) {
             return NULL;
         }
         memset(n + idx->term_count, 0,
                (new_cap - idx->term_count) * sizeof(fossil_si_search_term_t));
-        idx->terms = n;
+        idx->own_terms = n;
         idx->term_capacity = new_cap;
     }
 
-    fossil_si_search_term_t *t = &idx->terms[idx->term_count];
+    fossil_si_search_term_t *t = &idx->own_terms[idx->term_count];
     t->owned_term = (char *)malloc(term_len + 1);
     if (!t->owned_term) {
         return NULL;
@@ -231,11 +231,11 @@ void fossil_si_search_index_free(fossil_si_search_index_t *idx)
         return;
     }
     for (size_t i = 0; i < idx->term_count; i++) {
-        free(idx->terms[i].owned_term);
-        free(idx->terms[i].postings);
+        free(idx->own_terms[i].owned_term);
+        free(idx->own_terms[i].postings);
     }
-    free(idx->terms);
-    idx->terms = NULL;
+    free(idx->own_terms);
+    idx->own_terms = NULL;
     idx->term_count = 0;
     idx->term_capacity = 0;
     idx->next_doc_id = 0;

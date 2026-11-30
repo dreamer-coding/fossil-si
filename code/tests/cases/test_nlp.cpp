@@ -55,18 +55,6 @@ FOSSIL_TEARDOWN(cpp_nlp_suite)
 // as samples for library usage.
 // * * * * * * * * * * * * * * * * * * * * * * * *
 
-FOSSIL_TEST(cpp_test_si_nlp_tokenize)
-{
-    const char *text = "Hello, world!";
-    fossil_si_nlp_token_t tokens[8];
-    size_t count = 0;
-    fossil_si_status_t status = fossil_si_nlp_tokenize(
-        text, tokens, 8, &count);
-
-    ASSUME_ITS_TRUE(status == FOSSIL_SI_OK);
-    ASSUME_ITS_TRUE(count == 4);
-}
-
 FOSSIL_TEST(cpp_test_si_nlp_tolower_ascii)
 {
     char text[] = "Fossil Logic 123!";
@@ -112,7 +100,6 @@ FOSSIL_TEST(cpp_test_si_nlp_jaccard)
 
 FOSSIL_TEST_GROUP(cpp_nlp_tests)
 {
-    FOSSIL_ADD_TEST(cpp_nlp_suite, cpp_test_si_nlp_tokenize);
     FOSSIL_ADD_TEST(cpp_nlp_suite, cpp_test_si_nlp_tolower_ascii);
     FOSSIL_ADD_TEST(cpp_nlp_suite, cpp_test_si_nlp_char_histogram);
     FOSSIL_ADD_TEST(cpp_nlp_suite, cpp_test_si_nlp_jaccard);

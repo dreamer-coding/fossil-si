@@ -33,9 +33,8 @@ extern "C" {
 #endif
 
 /**
- * Very small mustache-like substitution.
+ * @brief Render a template using simple mustache-like substitutions.
  * Replaces occurrences of {{key}} with the corresponding value.
- * Keys and values are plain C strings; no escaping is performed.
  *
  * @param tmpl        Template string.
  * @param keys        Array of key names.
@@ -44,6 +43,8 @@ extern "C" {
  * @param out         Output buffer (may be NULL to query size).
  * @param out_size    Capacity of out.
  * @param out_needed  Required size including null terminator (may be NULL).
+ * @return Status of the rendering operation.
+ * @note Keys and values are plain C strings; no escaping is performed.
  */
 fossil_si_status_t fossil_si_prompt_render(const char *tmpl,
                                            const char *const *keys,
@@ -63,6 +64,18 @@ namespace si {
 
 class Prompt {
 public:
+    /**
+     * @brief Render a template using simple mustache-like substitutions.
+     * @param tmpl        Template string.
+     * @param keys        Array of key names.
+     * @param values      Array of replacement values (same length as keys).
+     * @param pair_count  Number of key/value pairs.
+     * @param out         Output buffer (may be NULL to query size).
+     * @param out_size    Capacity of out.
+     * @param out_needed  Required size including null terminator (may be NULL).
+     * @return Status of the rendering operation.
+     * @note Keys and values are plain C strings; no escaping is performed.
+     */
     static fossil_si_status_t render(const char *tmpl,
                                      const char *const *keys,
                                      const char *const *values,

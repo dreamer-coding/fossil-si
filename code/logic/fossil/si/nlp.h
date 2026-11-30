@@ -45,19 +45,19 @@ extern "C" {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Maximum number of tokens returned by the simple tokenizer.
- * Caller can request fewer via max_tokens.
+ * @brief Maximum number of tokens supported by the simple tokenizer.
+ * @note Callers may request fewer tokens through max_tokens.
  */
 #define FOSSIL_SI_NLP_MAX_TOKENS 4096
 
 /**
- * Tokenize text in-place (no heap allocation of token data).
- *
+ * @brief Split text into tokens without allocating token data.
  * @param text        Null-terminated input (must remain valid while tokens are used).
  * @param tokens      Output array (caller-owned).
  * @param max_tokens  Capacity of tokens array.
  * @param out_count   Number of tokens written (may be NULL).
  * @return FOSSIL_SI_OK or an error code.
+ * @note Token views refer directly to the original text.
  */
 fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
                                           fossil_si_nlp_token_t *tokens,
@@ -65,19 +65,32 @@ fossil_si_status_t fossil_si_nlp_tokenize(const char *text,
                                           size_t *out_count);
 
 /**
- * Lowercase a buffer in place (ASCII only, for portability and auditability).
+ * @brief Convert ASCII uppercase letters in a buffer to lowercase in place.
+ * @param buf Buffer to modify.
+ * @param len Number of bytes in the buffer.
+ * @return FOSSIL_SI_OK or an error code.
+ * @note Non-ASCII bytes are left unchanged.
  */
 fossil_si_status_t fossil_si_nlp_tolower_ascii(char *buf, size_t len);
 
 /**
- * Simple bag-of-characters histogram (256 bins). Useful for quick fingerprinting.
+ * @brief Compute a 256-bin histogram of the bytes in text.
+ * @param text Null-terminated input text.
+ * @param hist Output array of 256 counters.
+ * @return FOSSIL_SI_OK or an error code.
+ * @note Each byte value indexes its corresponding histogram bin.
  */
 fossil_si_status_t fossil_si_nlp_char_histogram(const char *text,
                                                 uint32_t hist[256]);
 
 /**
- * Jaccard similarity between two token sets (order-insensitive, based on
- * exact string matches of the token views). Returns value in [0.0, 1.0].
+ * @brief Calculate Jaccard similarity between two token sets.
+ * @param a First token array.
+ * @param a_count Number of tokens in the first array.
+ * @param b Second token array.
+ * @param b_count Number of tokens in the second array.
+ * @return Similarity in the range [0.0, 1.0].
+ * @note Matching is order-insensitive and uses exact token-view contents.
  */
 double fossil_si_nlp_jaccard(const fossil_si_nlp_token_t *a, size_t a_count,
                              const fossil_si_nlp_token_t *b, size_t b_count);
@@ -93,6 +106,15 @@ namespace si {
 
 class Nlp {
 public:
+    /**
+     * @brief Tokenize text into non-owning token views.
+     * @param text Null-terminated input text.
+     * @param tokens Caller-owned output array.
+     * @param max_tokens Capacity of the output array.
+     * @param out_count Receives the number of tokens written; may be NULL.
+     * @return FOSSIL_SI_OK or an error code.
+     * @note Token views refer to text, which must remain valid while in use.
+     */
     static fossil_si_status_t tokenize(const char *text,
                                        fossil_si_nlp_token_t *tokens,
                                        size_t max_tokens,
@@ -100,14 +122,37 @@ public:
         return fossil_si_nlp_tokenize(text, tokens, max_tokens, out_count);
     }
 
+    /**
+     * @brief Convert ASCII uppercase letters to lowercase in place.
+     * @param buf Buffer to modify.
+     * @param len Number of bytes in the buffer.
+     * @return FOSSIL_SI_OK or an error code.
+     * @note Non-ASCII bytes are left unchanged.
+     */
     static fossil_si_status_t tolower_ascii(char *buf, size_t len) {
         return fossil_si_nlp_tolower_ascii(buf, len);
     }
 
+    /**
+     * @brief Compute a histogram of the bytes in text.
+     * @param text Null-terminated input text.
+     * @param hist Output array of 256 counters.
+     * @return FOSSIL_SI_OK or an error code.
+     * @note Each byte value indexes its corresponding histogram bin.
+     */
     static fossil_si_status_t char_histogram(const char *text, uint32_t hist[256]) {
         return fossil_si_nlp_char_histogram(text, hist);
     }
 
+    /**
+     * @brief Calculate Jaccard similarity between two token sets.
+     * @param a First token array.
+     * @param a_count Number of tokens in the first array.
+     * @param b Second token array.
+     * @param b_count Number of tokens in the second array.
+     * @return Similarity in the range [0.0, 1.0].
+     * @note Matching is order-insensitive and uses exact token-view contents.
+     */
     static double jaccard(const fossil_si_nlp_token_t *a, size_t a_count,
                           const fossil_si_nlp_token_t *b, size_t b_count) {
         return fossil_si_nlp_jaccard(a, a_count, b, b_count);

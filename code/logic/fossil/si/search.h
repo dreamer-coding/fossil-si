@@ -38,17 +38,32 @@ extern "C" {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Dot product of two vectors of equal dimension.
+ * @brief Computes the dot product of two vectors.
+ * @param a First vector.
+ * @param b Second vector.
+ * @param dim Number of elements in each vector.
+ * @return The dot product of the vectors.
+ * @note Both vectors must contain at least `dim` elements.
  */
 double fossil_si_search_dot(const float *a, const float *b, size_t dim);
 
 /**
- * Cosine similarity. Returns 0.0 if either vector has zero magnitude.
+ * @brief Computes the cosine similarity of two vectors.
+ * @param a First vector.
+ * @param b Second vector.
+ * @param dim Number of elements in each vector.
+ * @return Cosine similarity, or 0.0 if either vector has zero magnitude.
+ * @note Both vectors must contain at least `dim` elements.
  */
 double fossil_si_search_cosine(const float *a, const float *b, size_t dim);
 
 /**
- * L2 (Euclidean) distance.
+ * @brief Computes the L2 (Euclidean) distance between two vectors.
+ * @param a First vector.
+ * @param b Second vector.
+ * @param dim Number of elements in each vector.
+ * @return The L2 distance between the vectors.
+ * @note Both vectors must contain at least `dim` elements.
  */
 double fossil_si_search_l2(const float *a, const float *b, size_t dim);
 
@@ -76,12 +91,24 @@ typedef struct fossil_si_search_index {
     uint32_t                 next_doc_id;
 } fossil_si_search_index_t;
 
+/**
+ * @brief Initializes an inverted search index.
+ * @param idx Index to initialize.
+ * @param initial_terms Initial capacity for indexed terms.
+ * @return Status of the initialization operation.
+ * @note Release an initialized index with fossil_si_search_index_free().
+ */
 fossil_si_status_t fossil_si_search_index_init(fossil_si_search_index_t *idx,
                                                size_t initial_terms);
 
 /**
- * Add a document. Tokens are taken from the provided array (already tokenized).
- * Returns the assigned document id via out_doc_id (may be NULL).
+ * @brief Adds a document to the index.
+ * @param idx Index to update.
+ * @param tokens Already-tokenized document terms.
+ * @param token_count Number of tokens in the array.
+ * @param out_doc_id Optional output for the assigned document ID; may be NULL.
+ * @return Status of the add operation.
+ * @note Tokens are read from the provided array and are not modified.
  */
 fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
                                               const fossil_si_nlp_token_t *tokens,
@@ -89,14 +116,25 @@ fossil_si_status_t fossil_si_search_index_add(fossil_si_search_index_t *idx,
                                               uint32_t *out_doc_id);
 
 /**
- * Retrieve postings for an exact term (case-sensitive on the stored form).
- * out_postings points into the index; do not free.
+ * @brief Retrieves postings for an exact term.
+ * @param idx Index to search.
+ * @param search_term Term to find; matching is case-sensitive.
+ * @param out_postings Receives a pointer to the index-owned postings array.
+ * @param out_count Receives the number of postings found.
+ * @return Status of the lookup operation.
+ * @note The returned postings pointer refers to index-owned memory; do not free it.
  */
 fossil_si_status_t fossil_si_search_index_get(const fossil_si_search_index_t *idx,
                                               const char *search_term,
                                               const fossil_si_search_posting_t **out_postings,
                                               size_t *out_count);
 
+/**
+ * @brief Releases the resources owned by an index.
+ * @param idx Index whose resources are to be released.
+ * @return None.
+ * @note The index should have been initialized before it is freed.
+ */
 void fossil_si_search_index_free(fossil_si_search_index_t *idx);
 
 #ifdef __cplusplus

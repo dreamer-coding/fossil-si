@@ -37,6 +37,7 @@ int fossil_si_agent_init(fossil_si_agent_t *agent,
 {
     if (!agent) return -1;
 
+    /* The agent owns this allocation; fossil_si_agent_free releases it. */
     agent->history = calloc(1, sizeof(*agent->history));
     if (!agent->history) return -1;
 
@@ -69,6 +70,7 @@ int fossil_si_agent_run(fossil_si_agent_t *agent,
                                        const char *user_message)
 {
     if (!agent || !user_message) return -1;
+    if (!agent->history) return -1;
     if (!agent->step) return -7;
 
     int st = fossil_si_chat_history_append(agent->history,

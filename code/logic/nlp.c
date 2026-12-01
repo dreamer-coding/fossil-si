@@ -50,6 +50,13 @@ static int token_seen_before(const fossil_si_nlp_token_t *tokens, size_t idx)
     return 0;
 }
 
+/*
+ * Tokenize text into non-owning views: each token's start points into text.
+ * The caller retains ownership of text and must keep it allocated and
+ * unchanged for as long as any returned token is used. These tokens must not
+ * be freed separately; copy their contents when independent ownership is
+ * needed.
+ */
 int fossil_si_nlp_tokenize(const char *text,
                                           fossil_si_nlp_token_t *tokens,
                                           size_t max_tokens,

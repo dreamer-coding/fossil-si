@@ -23,9 +23,24 @@
  * -----------------------------------------------------------------------------
  */
 #include "fossil/si/chat.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+
+#define FOSSIL_SI_CHAT_MAX_MESSAGE_LENGTH (1024U * 1024U)
+
+/* Return -4 for input exceeding the configured limit. */
+static int fossil_si_chat_message_length(const char *text, size_t *length)
+{
+    for (size_t i = 0; i <= FOSSIL_SI_CHAT_MAX_MESSAGE_LENGTH; i++) {
+        if (text[i] == '\0') {
+            *length = i;
+            return 0;
+        }
+    }
+    return -4;
+}
 
 const char *fossil_si_chat_role_str(fossil_si_chat_role_t role)
 {
@@ -44,7 +59,10 @@ int fossil_si_chat_message_create(fossil_si_chat_role_t role,
 {
     if (!text || !out) return -1;
 
-    size_t len = strlen(text);
+    size_t len;
+    int st = fossil_si_chat_message_length(text, &len);
+    if (st != 0) return st;
+
     char *copy = (char *)malloc(len + 1);
     if (!copy) return -3;
 
@@ -86,8 +104,14 @@ int fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
 {
     if (!hist || !text) return -1;
 
+    size_t text_length;
+    int st = fossil_si_chat_message_length(text, &text_length);
+    if (st != 0) return st;
+
     if (hist->count >= hist->capacity) {
+        if (hist->capacity > SIZE_MAX / 2) return -2;
         size_t new_cap = hist->capacity ? hist->capacity * 2 : 8;
+        if (new_cap > SIZE_MAX / sizeof(*hist->messages)) return -2;
         fossil_si_chat_message_t *n = (fossil_si_chat_message_t *)realloc(
             hist->messages, new_cap * sizeof(fossil_si_chat_message_t));
         if (!n) return -3;
@@ -95,8 +119,8 @@ int fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
         hist->capacity = new_cap;
     }
 
-    int st = fossil_si_chat_message_create(role, text,
-                                                          &hist->messages[hist->count]);
+    st = fossil_si_chat_message_create(role, text,
+                                       &hist->messages[hist->count]);
     if (st != 0) return st;
     hist->count++;
     return 0;
@@ -130,9 +154,18 @@ int fossil_si_chat_history_format(const fossil_si_chat_history_t *hist,
     for (size_t i = 0; i < hist->count; i++) {
         const fossil_si_chat_message_t *m = &hist->messages[i];
         /* "role: text\n" */
-        needed += strlen(fossil_si_chat_role_str(m->role)) + 2 + m->length + 1;
+        size_t role_length = strlen(fossil_si_chat_role_str(m->role));
+        if (needed > SIZE_MAX - role_length) return -2;
+        needed += role_length;
+        if (needed > SIZE_MAX - 2) return -2;
+        needed += 2;
+        if (needed > SIZE_MAX - m->length) return -2;
+        needed += m->length;
+        if (needed > SIZE_MAX - 1) return -2;
+        needed++;
     }
-    needed += 1; /* null terminator */
+    if (needed > SIZE_MAX - 1) return -2;
+    needed++; /* null terminator */
 
     if (out_needed) *out_needed = needed;
 

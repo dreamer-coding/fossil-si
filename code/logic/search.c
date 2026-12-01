@@ -27,6 +27,8 @@
 #include <string.h>
 #include <math.h>
 
+#define FOSSIL_SI_SEARCH_MAX_TERM_LENGTH 1024
+
 double fossil_si_search_dot(const float *a, const float *b, size_t dim)
 {
     if (dim > 0 && (!a || !b)) {
@@ -160,7 +162,9 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
     uint32_t doc_id = idx->next_doc_id++;
 
     for (size_t i = 0; i < token_count; i++) {
-        if (tokens[i].length == 0 || !tokens[i].start) {
+        if (tokens[i].length == 0 ||
+            tokens[i].length > FOSSIL_SI_SEARCH_MAX_TERM_LENGTH ||
+            !tokens[i].start) {
             continue;
         }
         fossil_si_search_term_t *t =
@@ -196,6 +200,110 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
     if (out_doc_id) {
         *out_doc_id = doc_id;
     }
+    return 0;
+}
+
+int fossil_si_search_index_query(const fossil_si_search_index_t *idx,
+                                 const fossil_si_nlp_token_t *tokens,
+                                 size_t token_count,
+                                 size_t top_k,
+                                 uint32_t *out_doc_ids,
+                                 double *out_scores,
+                                 size_t *out_count)
+{
+    if (out_count) {
+        *out_count = 0;
+    }
+    if (!idx || (token_count > 0 && !tokens) ||
+        (top_k > 0 && !out_doc_ids)) {
+        return -1;
+    }
+    if (top_k == 0 || token_count == 0 || idx->next_doc_id == 0) {
+        return 0;
+    }
+
+    size_t doc_count = (size_t)idx->next_doc_id;
+    if (doc_count > (size_t)-1 / sizeof(double)) {
+        return -3;
+    }
+    double *scores = (double *)calloc(doc_count, sizeof(double));
+    if (!scores) {
+        return -3;
+    }
+
+    for (size_t i = 0; i < token_count; i++) {
+        if (!tokens[i].start || tokens[i].length == 0 ||
+            tokens[i].length > FOSSIL_SI_SEARCH_MAX_TERM_LENGTH) {
+            continue;
+        }
+
+        fossil_si_search_term_t *term = find_term(idx, tokens[i].start,
+                                                   tokens[i].length);
+        if (!term || term->posting_count == 0) {
+            continue;
+        }
+
+        /* A lightweight TF-IDF score; repeated query terms add repeatedly. */
+        double idf = log(1.0 + (double)doc_count /
+                         (double)term->posting_count);
+        for (size_t j = 0; j < term->posting_count; j++) {
+            uint32_t doc_id = term->postings[j].doc_id;
+            if ((size_t)doc_id < doc_count) {
+                scores[doc_id] += (double)term->postings[j].tf * idf;
+            }
+        }
+    }
+
+    size_t result_capacity = top_k < doc_count ? top_k : doc_count;
+    uint32_t *ranked_ids = (uint32_t *)malloc(result_capacity * sizeof(uint32_t));
+    double *ranked_scores = (double *)malloc(result_capacity * sizeof(double));
+    if (!ranked_ids || !ranked_scores) {
+        free(ranked_ids);
+        free(ranked_scores);
+        free(scores);
+        return -3;
+    }
+
+    size_t result_count = 0;
+    for (size_t doc = 0; doc < doc_count; doc++) {
+        if (scores[doc] <= 0.0) {
+            continue;
+        }
+
+        size_t position = 0;
+        while (position < result_count &&
+               ranked_scores[position] >= scores[doc]) {
+            position++;
+        }
+        if (position >= result_capacity) {
+            continue;
+        }
+
+        size_t new_count = result_count < result_capacity
+                               ? result_count + 1
+                               : result_count;
+        for (size_t j = new_count; j > position + 1; j--) {
+            ranked_ids[j - 1] = ranked_ids[j - 2];
+            ranked_scores[j - 1] = ranked_scores[j - 2];
+        }
+        ranked_ids[position] = (uint32_t)doc;
+        ranked_scores[position] = scores[doc];
+        result_count = new_count;
+    }
+
+    for (size_t i = 0; i < result_count; i++) {
+        out_doc_ids[i] = ranked_ids[i];
+        if (out_scores) {
+            out_scores[i] = ranked_scores[i];
+        }
+    }
+    if (out_count) {
+        *out_count = result_count;
+    }
+
+    free(ranked_ids);
+    free(ranked_scores);
+    free(scores);
     return 0;
 }
 

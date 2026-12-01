@@ -1,14 +1,15 @@
 # **Fossil SI by Fossil Logic**
 
-Fossil SI is a lightweight, cross-platform AI/SI library written in pure C with zero external dependencies.
+Fossil SI is a lightweight, cross-platform C library of building blocks for AI- and SI-oriented tooling—tokenization, conversation history, anomaly checks, local search, prompt rendering, and simple agent loops. It is implemented in standard C (with thin C++ wrappers), has no external runtime dependencies, and is meant to stay small enough for CLI tools, embedded-style deployments, and other Fossil Logic projects.
 
 ## Key Features
 
-1. **Pure C**: Implemented entirely in C for portability and straightforward integration.
-2. **Zero External Dependencies**: Build and use Fossil SI without third-party runtime libraries.
-3. **Cross-Platform**: Designed for consistent behavior across major operating systems.
-4. **Lightweight**: Keeps the library small while supporting AI/SI system-level functionality.
-5. **Modular Design**: Components can be integrated and customized for specific project needs.
+1. **Pure C core** — Portable C11 API with optional C++ wrappers; no language runtime beyond the standard library.
+2. **Zero external dependencies** — No third-party libraries to fetch, link, or ship.
+3. **Cross-platform** — Aimed at consistent behavior on Linux, macOS, and Windows via Meson.
+4. **Lightweight modules** — Focused primitives (NLP helpers, chat history, streaming anomaly stats, inverted index + vector metrics, prompts, agent step loop) instead of a full model stack.
+5. **Modular design** — Use one sub-library or the umbrella header; integrate only what a project needs.
+6. **Auditable by design** — Straightforward algorithms and explicit lifetimes so behavior is easy to inspect and test.
 
 ## Prerequisites
 
@@ -27,7 +28,7 @@ Add the `fossil-si.wrap` file in your `subprojects` directory and include the fo
 ```ini
 [wrap-git]
 url = https://github.com/fossillogic/fossil-si.git
-revision = v0.1.0
+revision = v1.0.0
 
 [provide]
 dependency_names = fossil-si

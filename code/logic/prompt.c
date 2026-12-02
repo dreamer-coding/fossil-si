@@ -26,6 +26,15 @@
 #include <string.h>
 #include <stdio.h>
 
+static int add_size(size_t *total, size_t amount)
+{
+    if (amount > (size_t)-1 - *total) {
+        return 0;
+    }
+    *total += amount;
+    return 1;
+}
+
 static const char *lookup(const char *key, size_t key_len,
                           const char *const *keys,
                           const char *const *values,
@@ -93,18 +102,20 @@ int fossil_si_prompt_render(const char *tmpl,
                 size_t klen = (size_t)(end - start);
                 const char *val = lookup(start, klen, keys, values, pair_count);
                 if (val) {
-                    needed += strlen(val);
+                    if (!add_size(&needed, strlen(val))) return -1;
                 } else {
-                    needed += 2 + klen + 2; /* keep original {{key}} */
+                    /* Keep the original {{key}} without overflowing. */
+                    if (!add_size(&needed, klen) ||
+                        !add_size(&needed, 4)) return -1;
                 }
                 p = end + 2;
                 continue;
             }
         }
-        needed++;
+        if (!add_size(&needed, 1)) return -1;
         p++;
     }
-    needed += 1; /* null */
+    if (!add_size(&needed, 1)) return -1; /* null */
 
     if (out_needed) *out_needed = needed;
 

@@ -28,6 +28,16 @@
 
 #include <stdlib.h>
 
+#define FOSSIL_SI_AGENT_MAX_TEXT_LENGTH (64u * 1024u)
+
+static int fossil_si_agent_text_is_bounded(const char *text)
+{
+    for (size_t i = 0; i < FOSSIL_SI_AGENT_MAX_TEXT_LENGTH; i++) {
+        if (text[i] == '\0') return 1;
+    }
+    return text[FOSSIL_SI_AGENT_MAX_TEXT_LENGTH] == '\0';
+}
+
 
 int fossil_si_agent_init(fossil_si_agent_t *agent,
                                         const char *system_prompt,
@@ -36,6 +46,7 @@ int fossil_si_agent_init(fossil_si_agent_t *agent,
                                         size_t max_steps)
 {
     if (!agent) return -1;
+    if (system_prompt && !fossil_si_agent_text_is_bounded(system_prompt)) return -1;
 
     /* The agent owns this allocation; fossil_si_agent_free releases it. */
     agent->history = calloc(1, sizeof(*agent->history));
@@ -70,6 +81,7 @@ int fossil_si_agent_run(fossil_si_agent_t *agent,
                                        const char *user_message)
 {
     if (!agent || !user_message) return -1;
+    if (!fossil_si_agent_text_is_bounded(user_message)) return -1;
     if (!agent->history) return -1;
     if (!agent->step) return -7;
 
@@ -79,6 +91,7 @@ int fossil_si_agent_run(fossil_si_agent_t *agent,
     if (st != 0) return st;
 
     for (size_t i = 0; i < agent->max_steps; i++) {
+        if (!agent->history) return -1;
         st = agent->step(agent->history, agent->user_data);
         if (st != 0) {
             return st; /* stop on any non-OK, including intentional termination */

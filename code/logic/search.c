@@ -115,6 +115,11 @@ static fossil_si_search_term_t *find_term(const fossil_si_search_index_t *idx,
 static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *idx,
                                                    const char *term, size_t term_len)
 {
+    if (!idx || !term || term_len == 0 ||
+        term_len > FOSSIL_SI_SEARCH_MAX_TERM_LENGTH) {
+        return NULL;
+    }
+
     fossil_si_search_term_t *existing = find_term(idx, term, term_len);
     if (existing) {
         return existing;
@@ -147,6 +152,34 @@ static fossil_si_search_term_t *find_or_create_term(fossil_si_search_index_t *id
     return t;
 }
 
+static void rollback_document(fossil_si_search_index_t *idx, uint32_t doc_id)
+{
+    for (size_t i = 0; i < idx->term_count;) {
+        fossil_si_search_term_t *term = &idx->own_terms[i];
+        for (size_t j = 0; j < term->posting_count; j++) {
+            if (term->postings[j].doc_id == doc_id) {
+                for (size_t k = j + 1; k < term->posting_count; k++) {
+                    term->postings[k - 1] = term->postings[k];
+                }
+                term->posting_count--;
+                break;
+            }
+        }
+        if (term->posting_count == 0) {
+            free(term->owned_term);
+            free(term->postings);
+            for (size_t k = i + 1; k < idx->term_count; k++) {
+                idx->own_terms[k - 1] = idx->own_terms[k];
+            }
+            idx->term_count--;
+            memset(&idx->own_terms[idx->term_count], 0,
+                   sizeof(fossil_si_search_term_t));
+        } else {
+            i++;
+        }
+    }
+}
+
 int fossil_si_search_index_add(fossil_si_search_index_t *idx,
                                               const fossil_si_nlp_token_t *tokens,
                                               size_t token_count,
@@ -159,7 +192,7 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
         return -1;
     }
 
-    uint32_t doc_id = idx->next_doc_id++;
+    uint32_t doc_id = idx->next_doc_id;
 
     for (size_t i = 0; i < token_count; i++) {
         if (tokens[i].length == 0 ||
@@ -170,6 +203,7 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
         fossil_si_search_term_t *t =
             find_or_create_term(idx, tokens[i].start, tokens[i].length);
         if (!t) {
+            rollback_document(idx, doc_id);
             return -3;
         }
 
@@ -186,6 +220,7 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
                 fossil_si_search_posting_t *np = (fossil_si_search_posting_t *)realloc(
                     t->postings, nc * sizeof(fossil_si_search_posting_t));
                 if (!np) {
+                    rollback_document(idx, doc_id);
                     return -3;
                 }
                 t->postings = np;
@@ -197,6 +232,7 @@ int fossil_si_search_index_add(fossil_si_search_index_t *idx,
         }
     }
 
+    idx->next_doc_id++;
     if (out_doc_id) {
         *out_doc_id = doc_id;
     }

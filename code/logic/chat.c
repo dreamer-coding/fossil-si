@@ -110,16 +110,35 @@ int fossil_si_chat_history_append(fossil_si_chat_history_t *hist,
     int st = fossil_si_chat_message_length(text, &text_length);
     if (st != 0) return st;
 
-    if (hist->count >= FOSSIL_SI_CHAT_MAX_HISTORY_MESSAGES) return -4;
+    /* Keep this history as a bounded short-term ring.  Evict oldest entries
+       rather than rejecting new session messages once a configured bound is
+       reached. */
+    for (;;) {
+        size_t history_length = 0;
+        int overflow = 0;
 
-    size_t history_length = 0;
-    for (size_t i = 0; i < hist->count; i++) {
-        if (hist->messages[i].length > FOSSIL_SI_CHAT_MAX_HISTORY_LENGTH - history_length) {
-            return -4;
+        for (size_t i = 0; i < hist->count; i++) {
+            if (hist->messages[i].length > FOSSIL_SI_CHAT_MAX_HISTORY_LENGTH - history_length) {
+                overflow = 1;
+                break;
+            }
+            history_length += hist->messages[i].length;
         }
-        history_length += hist->messages[i].length;
+
+        if (!overflow &&
+            hist->count < FOSSIL_SI_CHAT_MAX_HISTORY_MESSAGES &&
+            text_length <= FOSSIL_SI_CHAT_MAX_HISTORY_LENGTH - history_length) {
+            break;
+        }
+
+        if (hist->count == 0) return -4;
+
+        fossil_si_chat_message_free(&hist->messages[0]);
+        memmove(&hist->messages[0], &hist->messages[1],
+                (hist->count - 1) * sizeof(hist->messages[0]));
+        hist->count--;
+        memset(&hist->messages[hist->count], 0, sizeof(hist->messages[0]));
     }
-    if (text_length > FOSSIL_SI_CHAT_MAX_HISTORY_LENGTH - history_length) return -4;
 
     if (hist->count >= hist->capacity) {
         if (hist->capacity > SIZE_MAX / 2) return -2;

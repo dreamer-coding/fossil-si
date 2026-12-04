@@ -46,11 +46,39 @@ typedef int (*fossil_si_agent_step_fn)(
     fossil_si_chat_history_t *history,
     void *user_data);
 
+/**
+ * Callback used to invoke a named agent tool.
+ *
+ * @param input Arguments or command text supplied to the tool.
+ * @param output Optional buffer used to receive text produced by the tool.
+ * @param output_size Size of the output buffer in bytes.
+ * @param user_data Opaque pointer supplied with the tool definition.
+ *
+ * @return 0 on success, or an error code on failure.
+ */
+typedef int (*fossil_si_agent_tool_invoke_fn)(
+    const char *input,
+    char *output,
+    size_t output_size,
+    void *user_data);
+
+/**
+ * Description of a CLI-capable tool that an agent can invoke.
+ */
+typedef struct fossil_si_agent_tool {
+    const char                         *name;
+    const char                         *description;
+    fossil_si_agent_tool_invoke_fn      invoke;
+    void                               *user_data;
+} fossil_si_agent_tool_t;
+
 typedef struct fossil_si_agent {
     fossil_si_chat_history_t *history;
     fossil_si_agent_step_fn  step;
     void                    *user_data;
     size_t                   max_steps;
+    fossil_si_agent_tool_t  *tools;
+    size_t                   tool_count;
 } fossil_si_agent_t;
 
 /**
@@ -138,6 +166,55 @@ namespace fossil::si {
          */
         static int run(fossil_si_agent_t *agent, const char *user_message) {
             return fossil_si_agent_run(agent, user_message);
+        }
+
+        /**
+         * @brief Register the CLI-capable tools available to the agent.
+         *
+         * @param agent Pointer to the agent structure to update.
+         * @param tools Array of tool definitions.
+         * @param tool_count Number of entries in tools.
+         *
+         * @note The tool array must remain valid for the lifetime of the agent.
+         */
+        static void set_tools(fossil_si_agent_t *agent,
+                              fossil_si_agent_tool_t *tools,
+                              size_t tool_count) {
+            if (agent) {
+                agent->tools = tools;
+                agent->tool_count = tool_count;
+            }
+        }
+
+        /**
+         * @brief Invoke a registered tool by name.
+         *
+         * @param agent Pointer to the initialized agent structure.
+         * @param name Name of the tool to invoke.
+         * @param input Arguments or command text supplied to the tool.
+         * @param output Optional buffer used to receive tool output.
+         * @param output_size Size of the output buffer in bytes.
+         *
+         * @return 0 on success, or an error code when the agent, tool, or invoke callback is invalid.
+         */
+        static int invoke_tool(fossil_si_agent_t *agent,
+                               const char *name,
+                               const char *input,
+                               char *output,
+                               size_t output_size) {
+            if (!agent || !name) {
+                return -1;
+            }
+
+            for (size_t i = 0; i < agent->tool_count; ++i) {
+                fossil_si_agent_tool_t *tool = &agent->tools[i];
+                if (tool->name && tool->invoke &&
+                    std::strcmp(tool->name, name) == 0) {
+                    return tool->invoke(input, output, output_size, tool->user_data);
+                }
+            }
+
+            return -1;
         }
 
         /**

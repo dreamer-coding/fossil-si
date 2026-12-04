@@ -74,6 +74,8 @@ int fossil_si_agent_init(fossil_si_agent_t *agent,
     agent->step      = step;
     agent->user_data = user_data;
     agent->max_steps = max_steps ? max_steps : 8;
+    agent->tools     = NULL;
+    agent->tool_count = 0;
     return 0;
 }
 
@@ -108,4 +110,6 @@ void fossil_si_agent_free(fossil_si_agent_t *agent)
     agent->history = NULL;
     agent->step      = NULL;
     agent->user_data = NULL;
+    agent->tools     = NULL;
+    agent->tool_count = 0;
 }
